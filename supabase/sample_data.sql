@@ -145,3 +145,86 @@ begin
   update public.shoots set status = 'editing' where id = s;
   update public.shoots set status = 'delivered' where id = s;
 end $$;
+
+-- ---------- Phase 2 sample: past months, bills and payments ----------
+update public.agency_settings set
+  address = 'SAMPLE address - change me in Settings', city = 'Mumbai', state = 'Maharashtra',
+  phone = '90000 00000', email = 'hello@marktr.sample', upi_id = 'marktr@sampleupi',
+  bank_name = 'SAMPLE Bank', account_name = 'Marktr', account_number = '000000000000', ifsc = 'SMPL0000001'
+where id = 1 and address is null;
+
+-- Past shoots that were done (so carry forward has real numbers):
+--   Chai Point (Growth, 4/month, carry forward): 2 months ago 4 done, last month 3 done -> 1 carried into this month
+--   Glow Skin  (Starter, 2/month, expire):        last month 1 done -> the missed one expires
+--   FitZone    (Premium, 8/month, carry forward): 2 months ago 8 done, last month 6 done -> 2 carried
+do $$
+declare
+  ravi uuid := (select id from public.profiles where email = 'ravi.sample@marktr.test');
+  this_month date := date_trunc('month', (now() at time zone 'Asia/Kolkata')::date)::date;
+  r record;
+  i int;
+  s uuid;
+begin
+  for r in select * from (values
+    ('SAMPLE Chai Point Cafe', 2, 4), ('SAMPLE Chai Point Cafe', 1, 3),
+    ('SAMPLE Glow Skin Clinic', 1, 1),
+    ('SAMPLE FitZone Gym', 2, 8), ('SAMPLE FitZone Gym', 1, 6)
+  ) as t(client, months_ago, n)
+  loop
+    for i in 1..r.n loop
+      insert into public.shoots (client_id, shoot_date, start_time, end_time, location, title, status, is_sample)
+      values ((select id from public.clients where business_name = r.client),
+              (this_month - (r.months_ago || ' month')::interval)::date + (i * 3), '10:00', '12:00',
+              'SAMPLE location', 'SAMPLE past shoot ' || i, 'pending', true)
+      returning id into s;
+      insert into public.shoot_staff values (s, ravi);
+      insert into public.shoot_reports (shoot_id, footage_link, actual_start, actual_end, what_was_shot, marked_by, is_sample)
+      values (s, 'https://drive.google.com/sample', '10:00', '12:00', 'SAMPLE reels', ravi, true);
+      update public.shoots set status = 'shot' where id = s;
+      update public.shoots set status = 'delivered' where id = s;
+    end loop;
+  end loop;
+end $$;
+
+-- Bills (created as the sample owner so numbering and totals use the real logic)
+do $$
+declare
+  owner_id uuid := (select id from public.profiles where email = 'owner.sample@marktr.test');
+  today date := (now() at time zone 'Asia/Kolkata')::date;
+  this_month date := date_trunc('month', (now() at time zone 'Asia/Kolkata')::date)::date;
+  last_month date := (date_trunc('month', (now() at time zone 'Asia/Kolkata')::date) - interval '1 month')::date;
+  chai uuid := (select id from public.clients where business_name = 'SAMPLE Chai Point Cafe');
+  glow uuid := (select id from public.clients where business_name = 'SAMPLE Glow Skin Clinic');
+  gym  uuid := (select id from public.clients where business_name = 'SAMPLE FitZone Gym');
+  inv uuid;
+begin
+  -- act as the sample owner inside this block
+  perform set_config('request.jwt.claims', json_build_object('sub', owner_id, 'role', 'authenticated')::text, true);
+
+  -- Chai, last month: fully paid
+  inv := public.save_invoice(null, chai, last_month, last_month + 7,
+    '[{"description":"SAMPLE Growth package - monthly retainer","quantity":1,"rate":45000}]', 0, null, last_month);
+  update public.invoices set status = 'sent', is_sample = true where id = inv;
+  insert into public.payments (invoice_id, amount, paid_on, mode, reference, recorded_by, is_sample)
+  values (inv, 45000, last_month + 5, 'upi', 'SAMPLE UPI 4521', owner_id, true);
+
+  -- Chai, this month: advance paid, balance not yet due
+  inv := public.save_invoice(null, chai, this_month, greatest(today + 5, this_month + 7),
+    '[{"description":"SAMPLE Growth package - monthly retainer","quantity":1,"rate":45000},{"description":"SAMPLE Extra reel edit","quantity":2,"rate":2500}]',
+    0, 'Advance received on booking.', this_month);
+  update public.invoices set status = 'sent', is_sample = true where id = inv;
+  insert into public.payments (invoice_id, amount, paid_on, mode, reference, is_advance, recorded_by, is_sample)
+  values (inv, 20000, this_month, 'bank_transfer', 'SAMPLE NEFT 8890', true, owner_id, true);
+
+  -- Glow, last month: unpaid and overdue
+  inv := public.save_invoice(null, glow, last_month, last_month + 7,
+    '[{"description":"SAMPLE Starter package - monthly retainer","quantity":1,"rate":25000}]', 2000, 'Loyalty discount', last_month);
+  update public.invoices set status = 'sent', is_sample = true where id = inv;
+
+  -- Gym, this month: draft
+  inv := public.save_invoice(null, gym, today, today + 7,
+    '[{"description":"SAMPLE Premium package - monthly retainer","quantity":1,"rate":80000}]', 0, null, this_month);
+  update public.invoices set is_sample = true where id = inv;
+
+  perform set_config('request.jwt.claims', '', true);
+end $$;

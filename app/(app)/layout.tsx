@@ -21,13 +21,15 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
           { href: "/notifications", label: "Notifications", badge: unread ?? 0 },
         ]
       : [
+          { href: "/dashboard", label: "Dashboard" },
           { href: "/calendar", label: "Shoot calendar" },
           { href: "/shoots", label: "All shoots" },
           { href: "/my-shoots", label: "My shoots" },
           { href: "/clients", label: "Clients" },
           { href: "/packages", label: "Packages" },
+          { href: "/invoices", label: "Bills & payments" },
           { href: "/equipment", label: "Equipment" },
-          ...(me.role === "owner" ? [{ href: "/team", label: "Team" }] : []),
+          ...(me.role === "owner" ? [{ href: "/team", label: "Team" }, { href: "/settings", label: "Settings" }] : []),
           { href: "/notifications", label: "Notifications", badge: unread ?? 0 },
         ];
 

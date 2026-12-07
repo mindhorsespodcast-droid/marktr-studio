@@ -52,8 +52,8 @@ const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).for
 {
   const { data } = await owner.from("clients").select("id").ilike("business_name", "SAMPLE%");
   check("Owner: sees all 3 sample clients", data?.length === 3, JSON.stringify(data));
-  const { data: s } = await owner.from("shoots").select("id").ilike("title", "SAMPLE%");
-  check("Owner: sees all 7 sample shoots", s?.length === 7, String(s?.length));
+  const { data: s } = await owner.from("shoots").select("id").ilike("title", "SAMPLE%").not("title", "ilike", "SAMPLE past%");
+  check("Owner: sees all 7 current sample shoots", s?.length === 7, String(s?.length));
 }
 
 // ---------- Manager ----------
@@ -94,9 +94,9 @@ let raviToday;
   const { data: pk } = await ravi.from("packages").select("id");
   check("Staff: cannot read packages / prices", (pk?.length ?? 0) === 0);
 
-  const { data: mine } = await ravi.from("shoots").select("id, title");
+  const { data: mine } = await ravi.from("shoots").select("id, title").not("title", "ilike", "SAMPLE past%");
   const titles = (mine ?? []).map((s) => s.title);
-  check("Staff: sees only own shoots (4)", mine?.length === 4, titles.join(", "));
+  check("Staff: sees only own current shoots (4)", mine?.length === 4, titles.join(", "));
   check("Staff: does NOT see Neha's gym shoot", !titles.includes("SAMPLE Trainer intro videos"));
 
   const { data: view } = await ravi.from("my_shoots").select("*").eq("shoot_date", today);
@@ -189,6 +189,64 @@ let raviToday;
   const { data: log } = await owner.from("shoot_status_log").select("from_status, to_status").eq("shoot_id", raviToday.id).order("id");
   check("Status history logged (pending > shot > editing > pending)",
     log?.map((l) => l.to_status).join(">") === "pending>shot>editing>pending", JSON.stringify(log));
+}
+
+// ---------- Phase 2: bills, payments, settings, dashboard ----------
+{
+  const month = `${today.slice(0, 7)}-01`;
+  const { data: sum } = await owner.rpc("client_month_summary", { p_month: month });
+  const row = (n) => sum?.find((r) => r.client_name === n);
+  check("Dashboard: Chai Point carries 1 shoot forward (4 + 1 - 1 done = 4 left)",
+    row("SAMPLE Chai Point Cafe")?.carried_in === 1 && row("SAMPLE Chai Point Cafe")?.remaining === 4, JSON.stringify(row("SAMPLE Chai Point Cafe")));
+  check("Dashboard: Glow Skin is set to expire, so nothing carries", row("SAMPLE Glow Skin Clinic")?.carried_in === 0);
+  check("Dashboard: FitZone carries 2 (8 + 2 = 10 left)", row("SAMPLE FitZone Gym")?.remaining === 10, JSON.stringify(row("SAMPLE FitZone Gym")));
+  check("Dashboard: Glow shows Rs 23,000 payment due", Number(row("SAMPLE Glow Skin Clinic")?.payment_due) === 23000);
+
+  // Staff see no money at all
+  const { data: si } = await ravi.from("invoices").select("id");
+  const { data: sv } = await ravi.from("invoice_summary").select("id");
+  const { data: sp } = await ravi.from("payments").select("id");
+  const { data: ss } = await ravi.from("agency_settings").select("id");
+  const { data: sd } = await ravi.rpc("client_month_summary", { p_month: month });
+  check("Staff: cannot see bills, payments, settings or dashboard numbers",
+    !si?.length && !sv?.length && !sp?.length && !ss?.length && !sd?.length);
+  const { data: cafeForStaff } = await owner.from("clients").select("id").eq("business_name", "SAMPLE Chai Point Cafe").single();
+  const { error: se } = await ravi.rpc("save_invoice", { p_id: null, p_client_id: cafeForStaff.id, p_issue_date: today, p_due_date: today, p_items: [{ description: "x", rate: 1 }] });
+  check("Staff: cannot create a bill", Boolean(se));
+
+  // Manager creates a bill and records a payment
+  const { data: before } = await manager.from("invoices").select("seq").order("seq", { ascending: false }).limit(1);
+  const { data: newId, error: me1 } = await manager.rpc("save_invoice", {
+    p_id: null, p_client_id: cafeForStaff.id, p_issue_date: today, p_due_date: today,
+    p_items: [{ description: "TEST reel pack", quantity: 3, rate: 3333.33 }], p_discount: 0,
+  });
+  check("Manager: can create a bill", !me1, me1?.message);
+  const { data: nb } = await manager.from("invoice_summary").select("*").eq("id", newId).single();
+  check("Bill number is the next in sequence", nb?.seq === (before?.[0]?.seq ?? 0) + 1 && nb?.invoice_no.startsWith("MKT/"), nb?.invoice_no);
+  check("Not GST-registered: no GST added, total rounded to whole rupees", Number(nb?.tax_amount) === 0 && Number(nb?.total) === 10000, String(nb?.total));
+  const { data: mrow } = await manager.auth.getUser();
+  const { error: pe } = await manager.from("payments").insert({ invoice_id: newId, amount: 4000, mode: "upi", recorded_by: mrow.user.id });
+  check("Manager: can record a payment", !pe, pe?.message);
+  const { data: nb2 } = await manager.from("invoice_summary").select("balance, payment_state").eq("id", newId).single();
+  check("Balance updates after payment (10,000 - 4,000 = 6,000)", Number(nb2?.balance) === 6000, JSON.stringify(nb2));
+
+  const { error: ce } = await manager.from("invoices").update({ status: "cancelled" }).eq("id", newId);
+  check("Manager: cannot cancel a bill", Boolean(ce));
+  const { data: pd } = await manager.from("payments").delete().eq("invoice_id", newId).select();
+  check("Manager: cannot delete a payment", (pd?.length ?? 0) === 0);
+  await manager.from("agency_settings").update({ upi_id: "hacked@upi" }).eq("id", 1);
+  const { data: st } = await owner.from("agency_settings").select("upi_id").eq("id", 1).single();
+  check("Manager: cannot change settings (bank/UPI)", st?.upi_id !== "hacked@upi");
+
+  // Owner cancels; nothing more can be done to that bill
+  const { error: oc } = await owner.from("invoices").update({ status: "cancelled" }).eq("id", newId);
+  check("Owner: can cancel a bill", !oc, oc?.message);
+  const { error: pc } = await manager.from("payments").insert({ invoice_id: newId, amount: 100, mode: "cash", recorded_by: mrow.user.id });
+  check("No payments on a cancelled bill", Boolean(pc));
+  const { error: ec } = await manager.rpc("save_invoice", { p_id: newId, p_client_id: cafeForStaff.id, p_issue_date: today, p_due_date: today, p_items: [{ description: "x", rate: 1 }] });
+  check("Cancelled bills can't be edited", Boolean(ec));
+  const { error: nc } = await owner.from("invoices").update({ invoice_no: "MKT/HACK/1" }).eq("id", newId);
+  check("Bill numbers can't be changed", Boolean(nc));
 }
 
 // ---------- Stranger signs up on their own ----------

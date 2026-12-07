@@ -23,7 +23,21 @@ export type Database = {
           }
         },"public": {
           Tables: {
-            "client_packages": {
+            "agency_settings": {
+                  Row: {
+                    "account_name": string | null,"account_number": string | null,"address": string | null,"bank_name": string | null,"bill_footer": string | null,"business_name": string,"city": string | null,"default_sac": string | null,"email": string | null,"gst_number": string | null,"gst_rate": number,"gst_registered": boolean,"id": number,"ifsc": string | null,"invoice_prefix": string,"payment_terms_days": number,"phone": string | null,"state": string | null,"tagline": string | null,"updated_at": string,"upi_id": string | null,"website": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "account_name"?: string | null,"account_number"?: string | null,"address"?: string | null,"bank_name"?: string | null,"bill_footer"?: string | null,"business_name"?: string,"city"?: string | null,"default_sac"?: string | null,"email"?: string | null,"gst_number"?: string | null,"gst_rate"?: number,"gst_registered"?: boolean,"id"?: number,"ifsc"?: string | null,"invoice_prefix"?: string,"payment_terms_days"?: number,"phone"?: string | null,"state"?: string | null,"tagline"?: string | null,"updated_at"?: string,"upi_id"?: string | null,"website"?: string | null
+                  }
+                  Update: {
+                    "account_name"?: string | null,"account_number"?: string | null,"address"?: string | null,"bank_name"?: string | null,"bill_footer"?: string | null,"business_name"?: string,"city"?: string | null,"default_sac"?: string | null,"email"?: string | null,"gst_number"?: string | null,"gst_rate"?: number,"gst_registered"?: boolean,"id"?: number,"ifsc"?: string | null,"invoice_prefix"?: string,"payment_terms_days"?: number,"phone"?: string | null,"state"?: string | null,"tagline"?: string | null,"updated_at"?: string,"upi_id"?: string | null,"website"?: string | null
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"client_packages": {
                   Row: {
                     "client_id": string,"created_at": string,"end_date": string | null,"id": string,"is_sample": boolean,"monthly_price": number | null,"notes": string | null,"package_id": string,"start_date": string
                   }
@@ -77,6 +91,64 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"invoice_items": {
+                  Row: {
+                    "amount": number | null,"description": string,"id": string,"invoice_id": string,"position": number,"quantity": number,"rate": number,"sac": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount"?: never,"description": string,"id"?: string,"invoice_id": string,"position"?: number,"quantity"?: number,"rate": number,"sac"?: string | null
+                  }
+                  Update: {
+                    "amount"?: never,"description"?: string,"id"?: string,"invoice_id"?: string,"position"?: number,"quantity"?: number,"rate"?: number,"sac"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "invoice_items_invoice_id_fkey"
+      columns: ["invoice_id"]
+isOneToOne: false
+      referencedRelation: "invoice_summary"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "invoice_items_invoice_id_fkey"
+      columns: ["invoice_id"]
+isOneToOne: false
+      referencedRelation: "invoices"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"invoices": {
+                  Row: {
+                    "bill_month": string | null,"cancelled_at": string | null,"cancelled_by": string | null,"client_id": string,"created_at": string,"created_by": string | null,"discount": number,"due_date": string,"financial_year": string,"id": string,"invoice_no": string,"is_sample": boolean,"issue_date": string,"notes": string | null,"seq": number,"status": Database["public"]['Enums']["invoice_status"],"subtotal": number,"tax_amount": number,"tax_rate": number,"tax_type": string,"total": number,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "bill_month"?: string | null,"cancelled_at"?: string | null,"cancelled_by"?: string | null,"client_id": string,"created_at"?: string,"created_by"?: string | null,"discount"?: number,"due_date": string,"financial_year": string,"id"?: string,"invoice_no": string,"is_sample"?: boolean,"issue_date": string,"notes"?: string | null,"seq": number,"status"?: Database["public"]['Enums']["invoice_status"],"subtotal"?: number,"tax_amount"?: number,"tax_rate"?: number,"tax_type"?: string,"total"?: number,"updated_at"?: string
+                  }
+                  Update: {
+                    "bill_month"?: string | null,"cancelled_at"?: string | null,"cancelled_by"?: string | null,"client_id"?: string,"created_at"?: string,"created_by"?: string | null,"discount"?: number,"due_date"?: string,"financial_year"?: string,"id"?: string,"invoice_no"?: string,"is_sample"?: boolean,"issue_date"?: string,"notes"?: string | null,"seq"?: number,"status"?: Database["public"]['Enums']["invoice_status"],"subtotal"?: number,"tax_amount"?: number,"tax_rate"?: number,"tax_type"?: string,"total"?: number,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "invoices_cancelled_by_fkey"
+      columns: ["cancelled_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "invoices_client_id_fkey"
+      columns: ["client_id"]
+isOneToOne: false
+      referencedRelation: "clients"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "invoices_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"notifications": {
                   Row: {
                     "created_at": string,"id": number,"is_read": boolean,"link": string | null,"message": string,"user_id": string
@@ -110,6 +182,38 @@ isOneToOne: false
                   }
                   Relationships: [
                     
+                  ]
+                },"payments": {
+                  Row: {
+                    "amount": number,"created_at": string,"id": string,"invoice_id": string,"is_advance": boolean,"is_sample": boolean,"mode": Database["public"]['Enums']["payment_mode"],"notes": string | null,"paid_on": string,"recorded_by": string | null,"reference": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount": number,"created_at"?: string,"id"?: string,"invoice_id": string,"is_advance"?: boolean,"is_sample"?: boolean,"mode"?: Database["public"]['Enums']["payment_mode"],"notes"?: string | null,"paid_on"?: string,"recorded_by"?: string | null,"reference"?: string | null
+                  }
+                  Update: {
+                    "amount"?: number,"created_at"?: string,"id"?: string,"invoice_id"?: string,"is_advance"?: boolean,"is_sample"?: boolean,"mode"?: Database["public"]['Enums']["payment_mode"],"notes"?: string | null,"paid_on"?: string,"recorded_by"?: string | null,"reference"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "payments_invoice_id_fkey"
+      columns: ["invoice_id"]
+isOneToOne: false
+      referencedRelation: "invoice_summary"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "payments_invoice_id_fkey"
+      columns: ["invoice_id"]
+isOneToOne: false
+      referencedRelation: "invoices"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "payments_recorded_by_fkey"
+      columns: ["recorded_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
                   ]
                 },"profiles": {
                   Row: {
@@ -358,7 +462,33 @@ isOneToOne: false
                 }
           }
           Views: {
-            "my_shoots": {
+            "invoice_summary": {
+                  Row: {
+                    "balance": number | null,"bill_month": string | null,"cancelled_at": string | null,"cancelled_by": string | null,"client_id": string,"client_name": string,"client_phone": string | null,"contact_person": string | null,"created_at": string,"created_by": string | null,"discount": number,"due_date": string,"financial_year": string,"id": string,"invoice_no": string,"is_sample": boolean,"issue_date": string,"notes": string | null,"paid": number | null,"payment_state": string | null,"seq": number,"status": Database["public"]['Enums']["invoice_status"],"subtotal": number,"tax_amount": number,"tax_rate": number,"tax_type": string,"total": number,"updated_at": string,"whatsapp": string | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    {
+      foreignKeyName: "invoices_cancelled_by_fkey"
+      columns: ["cancelled_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "invoices_client_id_fkey"
+      columns: ["client_id"]
+isOneToOne: false
+      referencedRelation: "clients"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "invoices_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"my_shoots": {
                   Row: {
                     "brief": string | null,"client_name": string,"end_time": string,"equipment": string | null,"id": string,"location": string | null,"onsite_contact": string | null,"shoot_date": string,"start_time": string,"status": Database["public"]['Enums']["shoot_status"],"team": string | null,"title": string | null
                   }
@@ -374,12 +504,20 @@ isOneToOne: false
               "client": string,"end_time": string,"kind": string,"name": string,"shoot_id": string,"start_time": string
             }[]
                            },
+"client_month_summary":
+{ Args: { "p_month": string }; Returns: {
+              "booked_pending": number,"carried_in": number,"client_id": string,"client_name": string,"done": number,"missed_shoots": string,"next_shoot": string,"overdue": number,"package_ends": string,"package_name": string,"package_shoots": number,"payment_due": number,"remaining": number
+            }[]
+                           },
 "mark_as_shot":
 { Args: { "p_actual_end": string,"p_actual_start": string,"p_cash_collected"?: number,"p_content_ideas"?: string,"p_expenses"?: Json,"p_footage_link": string,"p_issues"?: string,"p_shoot_id": string,"p_what_was_shot": string }; Returns: undefined
+                           },
+"save_invoice":
+{ Args: { "p_bill_month"?: string,"p_client_id": string,"p_discount"?: number,"p_due_date": string,"p_id": string,"p_issue_date": string,"p_items": Json,"p_notes"?: string }; Returns: string
                            }
           }
           Enums: {
-            "app_role": "owner"|"manager"|"staff","shoot_payment_status": "unpaid"|"advance_paid"|"paid"|"included_in_package","shoot_status": "pending"|"shot"|"editing"|"client_review"|"delivered"|"cancelled","task_status": "todo"|"in_progress"|"in_review"|"done"
+            "app_role": "owner"|"manager"|"staff","invoice_status": "draft"|"sent"|"cancelled","payment_mode": "upi"|"cash"|"bank_transfer"|"cheque"|"card"|"other","shoot_payment_status": "unpaid"|"advance_paid"|"paid"|"included_in_package","shoot_status": "pending"|"shot"|"editing"|"client_review"|"delivered"|"cancelled","task_status": "todo"|"in_progress"|"in_review"|"done"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -499,7 +637,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "app_role": ["owner", "manager", "staff"],"shoot_payment_status": ["unpaid", "advance_paid", "paid", "included_in_package"],"shoot_status": ["pending", "shot", "editing", "client_review", "delivered", "cancelled"],"task_status": ["todo", "in_progress", "in_review", "done"]
+            "app_role": ["owner", "manager", "staff"],"invoice_status": ["draft", "sent", "cancelled"],"payment_mode": ["upi", "cash", "bank_transfer", "cheque", "card", "other"],"shoot_payment_status": ["unpaid", "advance_paid", "paid", "included_in_package"],"shoot_status": ["pending", "shot", "editing", "client_review", "delivered", "cancelled"],"task_status": ["todo", "in_progress", "in_review", "done"]
           }
         }
 } as const

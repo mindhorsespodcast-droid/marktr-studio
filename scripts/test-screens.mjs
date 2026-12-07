@@ -56,7 +56,11 @@ const DESKTOP = { width: 1366, height: 900 };
 // ---------- Owner (desktop) ----------
 {
   const { ctx, page, errors } = await session("owner", DESKTOP);
-  check("Owner lands on the calendar", page.url().endsWith("/calendar"));
+  check("Owner lands on the dashboard", page.url().endsWith("/dashboard"));
+  check("Dashboard: shows payments pending card", await page.getByText("Payments pending").isVisible());
+  check("Dashboard: alerts show the overdue Glow bill", await page.getByText(/bill MKT\/.* overdue/).first().isVisible());
+  await shot(page, "02a-owner-dashboard-desktop");
+  await page.goto(`${BASE}/calendar`);
   await shot(page, "02-owner-calendar-desktop");
 
   await page.goto(`${BASE}/clients`);
@@ -135,7 +139,37 @@ const DESKTOP = { width: 1366, height: 900 };
 // ---------- Manager ----------
 {
   const { ctx, page } = await session("manager", DESKTOP);
-  check("Manager lands on the calendar", page.url().endsWith("/calendar"));
+  check("Manager lands on the dashboard", page.url().endsWith("/dashboard"));
+  check("Manager: no Settings link in menu", (await page.getByRole("link", { name: "Settings" }).count()) === 0);
+
+  // Manager makes a bill with the bill generator
+  await page.goto(`${BASE}/invoices/new`);
+  await page.selectOption("#client_id", { label: "SAMPLE Chai Point Cafe" });
+  await page.getByRole("button", { name: /Add SAMPLE Growth package/ }).click();
+  await page.getByRole("button", { name: "+ Add line" }).click();
+  await page.getByLabel("Description").nth(1).fill("TEST Drone shots");
+  await page.getByLabel("Rate (₹)").nth(1).fill("7500");
+  await page.fill("#discount", "500");
+  const totalText = await page.locator("dl").filter({ hasText: "Total" }).last().textContent();
+  check("Bill generator: live total 45,000 + 7,500 - 500 = 52,000", totalText.includes("52,000") && totalText.includes("Fifty Two Thousand"), totalText);
+  check("Bill generator: says no GST (not registered)", await page.getByText(/No GST/).isVisible());
+  await shot(page, "16-manager-bill-generator");
+  await page.getByRole("button", { name: "Create bill" }).click();
+  await page.waitForURL(/\/invoices\/[0-9a-f-]+$/);
+  check("Bill created and opened", await page.getByRole("heading", { name: /MKT\// }).isVisible());
+  check("Manager: no Cancel bill button", (await page.getByRole("button", { name: "Cancel bill" }).count()) === 0);
+  const wa = await page.getByRole("link", { name: /Send WhatsApp reminder/ }).getAttribute("href");
+  const waText = decodeURIComponent(wa.split("text=")[1] ?? "");
+  check("WhatsApp reminder: client's number + amount + UPI in message", wa.startsWith("https://wa.me/919876500001") && waText.includes("52,000") && waText.includes("marktr@sampleupi"), waText);
+  await page.fill("#amount", "12000");
+  await page.getByRole("button", { name: "Record payment" }).click();
+  await page.getByText("Payment recorded.").waitFor();
+  check("Payment recorded, balance now 40,000", (await page.locator("dl").first().textContent()).includes("40,000"));
+  await shot(page, "17-manager-bill-page");
+  const billUrl = page.url();
+  await page.goto(billUrl.replace("/invoices/", "/print/invoice/"));
+  check("Printable bill: says Invoice, amount in words and UPI QR", await page.getByText("Rupees Fifty Two Thousand Only").isVisible() && await page.getByAltText(/UPI QR code/).isVisible());
+  await shot(page, "18-printable-bill");
   check("Manager: no Team link in menu", (await page.getByRole("link", { name: "Team" }).count()) === 0);
   await page.goto(`${BASE}/team`);
   check("Manager: /team redirects away", !page.url().endsWith("/team"));
@@ -147,7 +181,7 @@ const DESKTOP = { width: 1366, height: 900 };
   const { ctx, page, errors } = await session("ravi", PHONE);
   check("Staff lands on My shoots", page.url().endsWith("/my-shoots"));
   check("Staff: sees own client", await page.locator("article:visible", { hasText: "SAMPLE Chai Point Cafe" }).first().isVisible());
-  check("Staff: does not see Neha's gym shoot", (await page.getByText("SAMPLE FitZone Gym").count()) === (await page.getByText("SAMPLE Morning batch energy").count()));
+  check("Staff: does not see Neha's gym shoot", (await page.getByText("SAMPLE Trainer intro videos").count()) === 0);
   await shot(page, "09-staff-my-shoots-phone");
 
   await page.locator("summary:visible").first().click();
@@ -155,7 +189,7 @@ const DESKTOP = { width: 1366, height: 900 };
   await shot(page, "10-staff-menu-phone");
   await page.locator("summary:visible").first().click();
 
-  for (const path of ["/clients", "/calendar", "/team", "/packages"]) {
+  for (const path of ["/clients", "/calendar", "/team", "/packages", "/dashboard", "/invoices", "/invoices/new", "/settings"]) {
     await page.goto(`${BASE}${path}`);
     check(`Staff: ${path} is blocked`, !page.url().endsWith(path));
   }
@@ -201,6 +235,10 @@ const DESKTOP = { width: 1366, height: 900 };
   await shot(page, "14-owner-shoot-history-phone");
   await page.goto(`${BASE}/calendar`);
   await shot(page, "15-owner-calendar-phone");
+  await page.goto(`${BASE}/dashboard`);
+  await shot(page, "19-owner-dashboard-phone");
+  await page.goto(`${BASE}/settings`);
+  check("Owner: Settings page shows GST switch off", !(await page.getByLabel(/GST-registered/).isChecked()));
   await ctx.close();
 }
 
@@ -217,7 +255,7 @@ const DESKTOP = { width: 1366, height: 900 };
 // ---------- Phone width check: nothing wider than the screen ----------
 {
   const { ctx, page } = await session("owner", PHONE);
-  for (const path of ["/calendar", "/clients", "/shoots/new", "/packages", "/equipment", "/team", "/shoots"]) {
+  for (const path of ["/dashboard", "/calendar", "/clients", "/shoots/new", "/packages", "/equipment", "/team", "/shoots", "/invoices", "/invoices/new", "/settings"]) {
     await page.goto(`${BASE}${path}`);
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     check(`375px: ${path} has no sideways scrolling`, overflow <= 1, `${overflow}px too wide`);

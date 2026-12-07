@@ -38,6 +38,7 @@ input[type="time"]::-webkit-calendar-picker-indicator {
 }
 
 /* Printing (salary slips, bills later): plain white paper */
+@page { size: A4; margin: 14mm; }
 @media print {
   html, body { background: #fff !important; color: #000 !important; }
   .no-print { display: none !important; }

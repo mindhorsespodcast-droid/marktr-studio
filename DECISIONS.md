@@ -21,3 +21,12 @@ One line per important choice, and why.
 - **GST default 18%: CGST + SGST for same-state clients, IGST for other states** (Phase 2 bills) - that's why clients have a State field.
 - **Pages always show live data** (Next.js page caching off) - right for an internal tool where statuses change all day.
 - **Vercel Hobby plan is non-commercial**; Pro (~$20/month) will be needed before real use. Decide before going live.
+- **Not GST-registered (Phase 2):** bills show no GST and say so. A "GST registered" switch in Settings turns on CGST+SGST / IGST (by client state) and SAC codes if that changes.
+- **Bill numbers `MKT/2026-27/001`**, restarting each April (Indian financial year). Given out by the database one at a time so two people never get the same number. Never changed or reused; cancelled bills keep their number.
+- **Managers can create and edit bills and record payments.** Only the Owner can cancel a bill, delete a payment entered by mistake, or change agency/bank/UPI settings.
+- **Bill totals are calculated in the database**, not the browser, and rounded to whole rupees.
+- **"Paid / Part paid / Overdue" is worked out from payments and due date**, never typed in, so it can't go out of date.
+- **Bills are printed from the browser ("Save as PDF")** instead of a paid PDF service. Includes a UPI QR code for the balance (free `qrcode` library).
+- **WhatsApp reminder = a wa.me link** with the message pre-typed. Free, needs no WhatsApp Business API; someone presses Send.
+- **Carry forward is calculated month by month from the package start**, using the package active in each month; it stops if the client has no package that month. Extra shoots beyond the package don't eat into next month.
+- **A shoot counts as "done" once it is Shot or later** (Editing, Client Review, Delivered). Cancelled shoots don't count.

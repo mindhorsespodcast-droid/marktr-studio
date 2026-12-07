@@ -2,7 +2,19 @@
 
 Marktr's internal tool for clients, shoots, payments and salaries. *The Future of Marketing.*
 
-## What works now (Phase 1)
+## What works now (Phases 1 and 2)
+
+### Phase 2: dashboard, bills and payments
+| Screen | Who | What it does |
+|---|---|---|
+| **Dashboard** (home) | Owner, Manager | Cards: shoots this month, completed, remaining, overdue, payments pending. Client table: in package, done, remaining (with carry forward), next shoot, payment due. Alerts: overdue shoots and bills, remaining shoots not booked, month ending in 7 days, package used up or ending soon. Arrows to look at other months. |
+| **Bills & payments** | Owner, Manager | All bills with Money due / Overdue / Drafts / Paid filters and totals. |
+| **Create bill** (bill generator) | Owner, Manager | Pick client, "Add package" fills the monthly fee, add any extra lines, discount, note. Live total in rupees and in words. Automatic numbers like MKT/2026-27/001 (restart every April). No GST while Marktr is not GST-registered. |
+| **Bill page** | Owner, Manager | Lines, total, received, balance. Record payments (UPI, cash, bank, cheque; advance tick). **Send WhatsApp reminder** opens WhatsApp with the message typed. Owner only: cancel bill, delete a wrong payment. |
+| **Print / PDF** | Owner, Manager | Clean white A4 bill with your logo, bank details and a **UPI QR code** for the balance. Print or "Save as PDF". |
+| **Settings** | Owner only | Business details, GST switch, bank and UPI, bill number prefix, pay-within days. |
+
+### Phase 1: shoots and clients
 
 | Screen | Who | What it does |
 |---|---|---|
@@ -25,7 +37,6 @@ Marktr's internal tool for clients, shoots, payments and salaries. *The Future o
 - **Staff:** only shoots they're assigned to (client name, location, contact, team, gear). They can't see client GST numbers, notes, packages, prices or anyone else's shoots.
 
 ## Coming next
-- **Phase 2:** dashboard (cards, client table with remaining shoots and carry forward, alerts), payments, invoices and the bill generator (GST), WhatsApp reminder link.
 - **Phase 3:** staff, attendance, leave, salary, approvals, printable salary slips.
 - **Phase 4:** tasks board, ideas, reminders.
 
@@ -43,6 +54,8 @@ You need: a free [Supabase](https://supabase.com) account, and [Node.js](https:/
 1. In Supabase open **SQL Editor → New query**.
 2. Open the file `supabase/migrations/20261207000001_phase1.sql` from this project, copy **all** of it, paste it in, click **Run**. You should see "Success. No rows returned".
 
+Then do the same with `supabase/migrations/20261208000001_phase2.sql` (bills, payments, dashboard). **Always run the migration files in order, oldest first.**
+
 ### 3. Switch off public sign-up
 **Authentication → Sign In / Providers → Email**: turn **"Allow new users to sign up"** OFF. (Only you add people, from the Team page.)
 
@@ -52,7 +65,7 @@ The very first account becomes the **Owner** automatically.
 
 ### 5. (Optional) Add the sample data to try things out
 SQL Editor → New query → paste all of `supabase/sample_data.sql` → **Run**.
-It adds 3 clients, 3 packages, 5 pieces of equipment, 7 shoots and 4 sample logins (password for all: `Marktr@Sample1`):
+It adds 3 clients, 3 packages, 5 pieces of equipment, shoots for the last 3 months, 4 sample bills with payments, and 4 sample logins (password for all: `Marktr@Sample1`):
 
 | Login | Role |
 |---|---|
@@ -61,6 +74,7 @@ It adds 3 clients, 3 packages, 5 pieces of equipment, 7 shoots and 4 sample logi
 | ravi.sample@marktr.test | Staff |
 | neha.sample@marktr.test | Staff |
 
+Already ran the Phase 1 sample data? Run `supabase/remove_sample_data.sql` first, then `sample_data.sql` again, so nothing is doubled.
 Everything sample is named **"SAMPLE …"**. When you're done testing, run `supabase/remove_sample_data.sql` the same way and it all disappears (your real data stays).
 ⚠️ Remove the sample data before the team starts using the app for real: the sample logins have a known password.
 
@@ -71,7 +85,10 @@ Everything sample is named **"SAMPLE …"**. When you're done testing, run `supa
    - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`: **API Keys → Publishable key**
    - `SUPABASE_SECRET_KEY`: **API Keys → Secret keys** (click the eye, copy). **Never share this one.**
 
-### 7. Run it
+### 7. Fill in Settings
+Log in as yourself → **Settings**: your address, phone, UPI ID and bank details. These print on every bill.
+
+### 8. Run it
 In a terminal, inside the project folder:
 
 ```bash
@@ -84,7 +101,7 @@ npm run dev
 
 Open http://localhost:3000 and log in.
 
-### 8. Put it online (Vercel)
+### 9. Put it online (Vercel)
 1. On vercel.com → **Add New → Project** → import the `marktr-studio` GitHub repo.
 2. Add the same 3 values from `.env.local` under **Environment Variables**.
 3. Click **Deploy**. You'll get a link like `marktr-studio.vercel.app`.
@@ -112,7 +129,7 @@ Put the local URL and keys that `npx supabase status` prints into `.env.local`, 
 npm run test:roles
 ```
 
-This logs in as Owner, Manager and both Staff and checks 39 rules directly against the database (e.g. staff can't see clients, can't mark someone else's shoot, manager can't move a shoot back to Pending).
+This logs in as Owner, Manager and both Staff and checks 57 rules directly against the database (e.g. staff can't see clients or money, can't mark someone else's shoot; managers can create bills but can't cancel them, delete payments or change bank details; carry-forward numbers are right).
 
 ```bash
 npm run build && npm run start
@@ -122,7 +139,7 @@ npm run build && npm run start
 npm run test:screens
 ```
 
-This clicks through the real app as each role on phone and desktop sizes (41 checks) and saves screenshots in `screenshots/`. It changes sample data, so run `npm run db:reset` before running `test:roles` again.
+This clicks through the real app as each role on phone and desktop sizes (60 checks) and saves screenshots in `screenshots/`. It changes sample data, so run `npm run db:reset` before running `test:roles` again.
 
 ## What's where
 
