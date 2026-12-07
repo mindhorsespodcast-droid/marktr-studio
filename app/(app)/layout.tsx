@@ -14,10 +14,23 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
     .select("id", { count: "exact", head: true })
     .eq("is_read", false);
 
+  // Owner: how many things wait for approval (shoot pay, overtime, expenses, leave)
+  let waiting = 0;
+  if (me.role === "owner") {
+    const counts = await Promise.all([
+      supabase.from("shoot_pay").select("id", { count: "exact", head: true }).eq("status", "waiting"),
+      supabase.from("overtime").select("id", { count: "exact", head: true }).eq("status", "waiting"),
+      supabase.from("shoot_expenses").select("id", { count: "exact", head: true }).is("approved", null),
+      supabase.from("leaves").select("id", { count: "exact", head: true }).eq("status", "requested"),
+    ]);
+    waiting = counts.reduce((a, c) => a + (c.count ?? 0), 0);
+  }
+
   const items: NavItem[] =
     me.role === "staff"
       ? [
           { href: "/my-shoots", label: "My shoots" },
+          { href: "/my-pay", label: "My pay" },
           { href: "/notifications", label: "Notifications", badge: unread ?? 0 },
         ]
       : [
@@ -29,7 +42,15 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
           { href: "/packages", label: "Packages" },
           { href: "/invoices", label: "Bills & payments" },
           { href: "/equipment", label: "Equipment" },
-          ...(me.role === "owner" ? [{ href: "/team", label: "Team" }, { href: "/settings", label: "Settings" }] : []),
+          { href: "/leave", label: "Leave" },
+          ...(me.role === "owner"
+            ? [
+                { href: "/salaries", label: "Salaries" },
+                { href: "/approvals", label: "Approvals", badge: waiting },
+                { href: "/team", label: "Team" },
+                { href: "/settings", label: "Settings" },
+              ]
+            : [{ href: "/my-pay", label: "My pay" }]),
           { href: "/notifications", label: "Notifications", badge: unread ?? 0 },
         ];
 

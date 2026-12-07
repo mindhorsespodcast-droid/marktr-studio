@@ -10,7 +10,9 @@ import type { Database } from "@/lib/database.types";
 
 type PaymentStatus = Database["public"]["Enums"]["shoot_payment_status"];
 
-export type Conflict = { kind: "staff" | "equipment"; name: string; shoot_id: string; client: string; start_time: string; end_time: string };
+export type Conflict =
+  | { kind: "staff" | "equipment"; name: string; shoot_id: string; client: string; start_time: string; end_time: string }
+  | { kind: "leave"; name: string; from_date: string; to_date: string; half_day: boolean; status: "requested" | "approved" | "rejected" };
 export type ShootFormState = { error?: string; conflicts?: Conflict[] };
 
 export async function saveShootAction(id: string | null, _p: ShootFormState, fd: FormData): Promise<ShootFormState> {
@@ -43,7 +45,12 @@ export async function saveShootAction(id: string | null, _p: ShootFormState, fd:
       p_staff_ids: staff, p_equipment_ids: equipment, p_ignore_shoot: id ?? undefined,
     });
     if (error) return { error: friendlyDbError(error) };
-    if (conflicts && conflicts.length > 0) return { conflicts: conflicts as Conflict[] };
+    const { data: leave } = await supabase.rpc("leave_clashes", { p_date: f.shoot_date, p_staff_ids: staff });
+    const all: Conflict[] = [
+      ...((leave ?? []).map((l) => ({ kind: "leave" as const, ...l }))),
+      ...((conflicts ?? []) as Conflict[]),
+    ];
+    if (all.length > 0) return { conflicts: all };
   }
 
   let shootId: string;

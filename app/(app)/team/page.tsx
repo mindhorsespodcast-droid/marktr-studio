@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { requireOwner } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { ROLE_LABEL } from "@/lib/status";
@@ -26,6 +27,7 @@ export default async function TeamPage() {
               </div>
               <div className="flex gap-2">{!p.is_active && <Pill>Switched off</Pill>}<Pill>{ROLE_LABEL[p.role as keyof typeof ROLE_LABEL]}</Pill></div>
             </div>
+            <Link href={`/team/${p.id}`} className="mt-3 inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-4">Pay details, leave &amp; salary</Link>
             {p.id === me.id ? (
               <p className="mt-3 text-sm text-muted">This is you.</p>
             ) : (

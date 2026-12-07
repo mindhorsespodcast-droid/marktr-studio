@@ -3,7 +3,7 @@ import { useFormAction } from "@/components/useFormAction";
 import Link from "next/link";
 import { useState } from "react";
 import type { ShootFormState } from "./actions";
-import { niceTime } from "@/lib/format";
+import { niceDate, niceTime } from "@/lib/format";
 import { PAYMENT_LABEL } from "@/lib/status";
 import { btnPrimary, btnSecondary, card, h2, input, label } from "@/components/ui";
 import { FormError } from "@/components/FormMessage";
@@ -118,9 +118,14 @@ export function ShootForm({
 
       {hasConflicts && (
         <div role="alert" className="rounded-xl border border-pending/50 bg-pending/10 p-5">
-          <p className="mb-3 font-bold text-pending">Double booking warning</p>
+          <p className="mb-3 font-bold text-pending">Booking warning</p>
           <ul className="mb-4 space-y-1 text-sm">
-            {state.conflicts!.map((c, i) => (
+            {state.conflicts!.map((c, i) => c.kind === "leave" ? (
+              <li key={i}>
+                <span className="font-semibold">{c.name}</span> {c.status === "approved" ? "is on leave" : "has asked for leave"}{" "}
+                {c.half_day ? "for half the day" : c.from_date === c.to_date ? "that day" : `from ${niceDate(c.from_date, { year: false })} to ${niceDate(c.to_date, { year: false })}`}.
+              </li>
+            ) : (
               <li key={i}>
                 <span className="font-semibold">{c.name}</span> is already booked for{" "}
                 <Link href={`/shoots/${c.shoot_id}`} target="_blank" className="underline">{c.client}</Link>{" "}
@@ -128,7 +133,7 @@ export function ShootForm({
               </li>
             ))}
           </ul>
-          <p className="mb-4 text-sm text-muted">Change the time, team or equipment and save again, or book anyway.</p>
+          <p className="mb-4 text-sm text-muted">Change the date, time, team or equipment and save again, or book anyway.</p>
           <SubmitButton pending={pending} name="confirm" value="yes" className={btnPrimary}>Book anyway</SubmitButton>
         </div>
       )}

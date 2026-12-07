@@ -23,7 +23,53 @@ export type Database = {
           }
         },"public": {
           Tables: {
-            "agency_settings": {
+            "advance_recoveries": {
+                  Row: {
+                    "advance_id": string,"amount": number,"id": string,"slip_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "advance_id": string,"amount": number,"id"?: string,"slip_id": string
+                  }
+                  Update: {
+                    "advance_id"?: string,"amount"?: number,"id"?: string,"slip_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "advance_recoveries_advance_id_fkey"
+      columns: ["advance_id"]
+isOneToOne: false
+      referencedRelation: "advances"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "advance_recoveries_slip_id_fkey"
+      columns: ["slip_id"]
+isOneToOne: false
+      referencedRelation: "salary_slips"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"advances": {
+                  Row: {
+                    "amount": number,"created_at": string,"given_on": string,"id": string,"is_sample": boolean,"mode": Database["public"]['Enums']["payment_mode"],"monthly_cut": number | null,"note": string | null,"staff_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount": number,"created_at"?: string,"given_on"?: string,"id"?: string,"is_sample"?: boolean,"mode"?: Database["public"]['Enums']["payment_mode"],"monthly_cut"?: number | null,"note"?: string | null,"staff_id": string
+                  }
+                  Update: {
+                    "amount"?: number,"created_at"?: string,"given_on"?: string,"id"?: string,"is_sample"?: boolean,"mode"?: Database["public"]['Enums']["payment_mode"],"monthly_cut"?: number | null,"note"?: string | null,"staff_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "advances_staff_id_fkey"
+      columns: ["staff_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"agency_settings": {
                   Row: {
                     "account_name": string | null,"account_number": string | null,"address": string | null,"bank_name": string | null,"bill_footer": string | null,"business_name": string,"city": string | null,"default_sac": string | null,"email": string | null,"gst_number": string | null,"gst_rate": number,"gst_registered": boolean,"id": number,"ifsc": string | null,"invoice_prefix": string,"payment_terms_days": number,"phone": string | null,"state": string | null,"tagline": string | null,"updated_at": string,"upi_id": string | null,"website": string | null
                   }
@@ -36,6 +82,58 @@ export type Database = {
                   }
                   Relationships: [
                     
+                  ]
+                },"bonuses": {
+                  Row: {
+                    "amount": number,"created_at": string,"id": string,"is_sample": boolean,"month": string,"reason": string,"slip_id": string | null,"staff_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount": number,"created_at"?: string,"id"?: string,"is_sample"?: boolean,"month": string,"reason": string,"slip_id"?: string | null,"staff_id": string
+                  }
+                  Update: {
+                    "amount"?: number,"created_at"?: string,"id"?: string,"is_sample"?: boolean,"month"?: string,"reason"?: string,"slip_id"?: string | null,"staff_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "bonuses_slip_id_fkey"
+      columns: ["slip_id"]
+isOneToOne: false
+      referencedRelation: "salary_slips"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "bonuses_staff_id_fkey"
+      columns: ["staff_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"client_handlers": {
+                  Row: {
+                    "client_id": string,"created_at": string,"end_date": string | null,"id": string,"is_sample": boolean,"monthly_amount": number,"notes": string | null,"staff_id": string,"start_date": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "client_id": string,"created_at"?: string,"end_date"?: string | null,"id"?: string,"is_sample"?: boolean,"monthly_amount": number,"notes"?: string | null,"staff_id": string,"start_date"?: string
+                  }
+                  Update: {
+                    "client_id"?: string,"created_at"?: string,"end_date"?: string | null,"id"?: string,"is_sample"?: boolean,"monthly_amount"?: number,"notes"?: string | null,"staff_id"?: string,"start_date"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "client_handlers_client_id_fkey"
+      columns: ["client_id"]
+isOneToOne: false
+      referencedRelation: "clients"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "client_handlers_staff_id_fkey"
+      columns: ["staff_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
                   ]
                 },"client_packages": {
                   Row: {
@@ -149,6 +247,38 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"leaves": {
+                  Row: {
+                    "created_at": string,"decided_at": string | null,"decided_by": string | null,"from_date": string,"half_day": boolean,"id": string,"is_sample": boolean,"reason": string | null,"requested_by": string | null,"staff_id": string,"status": Database["public"]['Enums']["leave_status"],"to_date": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"decided_at"?: string | null,"decided_by"?: string | null,"from_date": string,"half_day"?: boolean,"id"?: string,"is_sample"?: boolean,"reason"?: string | null,"requested_by"?: string | null,"staff_id": string,"status"?: Database["public"]['Enums']["leave_status"],"to_date": string
+                  }
+                  Update: {
+                    "created_at"?: string,"decided_at"?: string | null,"decided_by"?: string | null,"from_date"?: string,"half_day"?: boolean,"id"?: string,"is_sample"?: boolean,"reason"?: string | null,"requested_by"?: string | null,"staff_id"?: string,"status"?: Database["public"]['Enums']["leave_status"],"to_date"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "leaves_decided_by_fkey"
+      columns: ["decided_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "leaves_requested_by_fkey"
+      columns: ["requested_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "leaves_staff_id_fkey"
+      columns: ["staff_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"notifications": {
                   Row: {
                     "created_at": string,"id": number,"is_read": boolean,"link": string | null,"message": string,"user_id": string
@@ -164,6 +294,56 @@ isOneToOne: false
                     {
       foreignKeyName: "notifications_user_id_fkey"
       columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"overtime": {
+                  Row: {
+                    "amount": number,"created_at": string,"created_by": string | null,"decided_at": string | null,"decided_by": string | null,"hours": number,"id": string,"is_sample": boolean,"reason": string,"shoot_id": string | null,"slip_id": string | null,"source": string,"staff_id": string,"status": Database["public"]['Enums']["approval_status"],"work_date": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount"?: number,"created_at"?: string,"created_by"?: string | null,"decided_at"?: string | null,"decided_by"?: string | null,"hours": number,"id"?: string,"is_sample"?: boolean,"reason": string,"shoot_id"?: string | null,"slip_id"?: string | null,"source"?: string,"staff_id": string,"status"?: Database["public"]['Enums']["approval_status"],"work_date": string
+                  }
+                  Update: {
+                    "amount"?: number,"created_at"?: string,"created_by"?: string | null,"decided_at"?: string | null,"decided_by"?: string | null,"hours"?: number,"id"?: string,"is_sample"?: boolean,"reason"?: string,"shoot_id"?: string | null,"slip_id"?: string | null,"source"?: string,"staff_id"?: string,"status"?: Database["public"]['Enums']["approval_status"],"work_date"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "overtime_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "overtime_decided_by_fkey"
+      columns: ["decided_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "overtime_shoot_id_fkey"
+      columns: ["shoot_id"]
+isOneToOne: false
+      referencedRelation: "my_shoots"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "overtime_shoot_id_fkey"
+      columns: ["shoot_id"]
+isOneToOne: false
+      referencedRelation: "shoots"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "overtime_slip_id_fkey"
+      columns: ["slip_id"]
+isOneToOne: false
+      referencedRelation: "salary_slips"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "overtime_staff_id_fkey"
+      columns: ["staff_id"]
 isOneToOne: false
       referencedRelation: "profiles"
       referencedColumns: ["id"]
@@ -229,6 +409,32 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"salary_slips": {
+                  Row: {
+                    "account_number": string | null,"bank_name": string | null,"days_in_month": number,"deductions": number,"earnings": number,"finalised_at": string,"finalised_by": string | null,"financial_year": string,"id": string,"ifsc": string | null,"is_sample": boolean,"leave_days": number,"lines": NonNullable<Json>,"month": string,"notes": NonNullable<Json>,"paid_leave_allowance": number,"paid_mode": Database["public"]['Enums']["payment_mode"] | null,"paid_on": string | null,"paid_ref": string | null,"pay_upi": string | null,"payable": number,"seq": number,"slip_no": string,"staff_id": string,"staff_name": string,"staff_role": Database["public"]['Enums']["app_role"],"status": Database["public"]['Enums']["slip_status"],"unpaid_days": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "account_number"?: string | null,"bank_name"?: string | null,"days_in_month": number,"deductions"?: number,"earnings"?: number,"finalised_at"?: string,"finalised_by"?: string | null,"financial_year": string,"id"?: string,"ifsc"?: string | null,"is_sample"?: boolean,"leave_days"?: number,"lines"?: NonNullable<Json>,"month": string,"notes"?: NonNullable<Json>,"paid_leave_allowance"?: number,"paid_mode"?: Database["public"]['Enums']["payment_mode"] | null,"paid_on"?: string | null,"paid_ref"?: string | null,"pay_upi"?: string | null,"payable"?: number,"seq": number,"slip_no": string,"staff_id": string,"staff_name": string,"staff_role": Database["public"]['Enums']["app_role"],"status"?: Database["public"]['Enums']["slip_status"],"unpaid_days"?: number
+                  }
+                  Update: {
+                    "account_number"?: string | null,"bank_name"?: string | null,"days_in_month"?: number,"deductions"?: number,"earnings"?: number,"finalised_at"?: string,"finalised_by"?: string | null,"financial_year"?: string,"id"?: string,"ifsc"?: string | null,"is_sample"?: boolean,"leave_days"?: number,"lines"?: NonNullable<Json>,"month"?: string,"notes"?: NonNullable<Json>,"paid_leave_allowance"?: number,"paid_mode"?: Database["public"]['Enums']["payment_mode"] | null,"paid_on"?: string | null,"paid_ref"?: string | null,"pay_upi"?: string | null,"payable"?: number,"seq"?: number,"slip_no"?: string,"staff_id"?: string,"staff_name"?: string,"staff_role"?: Database["public"]['Enums']["app_role"],"status"?: Database["public"]['Enums']["slip_status"],"unpaid_days"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "salary_slips_finalised_by_fkey"
+      columns: ["finalised_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "salary_slips_staff_id_fkey"
+      columns: ["staff_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"shoot_equipment": {
                   Row: {
                     "equipment_id": string,"shoot_id": string
@@ -263,19 +469,25 @@ isOneToOne: false
                   ]
                 },"shoot_expenses": {
                   Row: {
-                    "added_by": string,"amount": number,"approved": boolean | null,"bill_photo_path": string | null,"created_at": string,"description": string,"id": string,"is_sample": boolean,"shoot_id": string
+                    "added_by": string,"amount": number,"approved": boolean | null,"bill_photo_path": string | null,"created_at": string,"decided_at": string | null,"decided_by": string | null,"description": string,"id": string,"is_sample": boolean,"shoot_id": string,"slip_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "added_by": string,"amount": number,"approved"?: boolean | null,"bill_photo_path"?: string | null,"created_at"?: string,"description": string,"id"?: string,"is_sample"?: boolean,"shoot_id": string
+                    "added_by": string,"amount": number,"approved"?: boolean | null,"bill_photo_path"?: string | null,"created_at"?: string,"decided_at"?: string | null,"decided_by"?: string | null,"description": string,"id"?: string,"is_sample"?: boolean,"shoot_id": string,"slip_id"?: string | null
                   }
                   Update: {
-                    "added_by"?: string,"amount"?: number,"approved"?: boolean | null,"bill_photo_path"?: string | null,"created_at"?: string,"description"?: string,"id"?: string,"is_sample"?: boolean,"shoot_id"?: string
+                    "added_by"?: string,"amount"?: number,"approved"?: boolean | null,"bill_photo_path"?: string | null,"created_at"?: string,"decided_at"?: string | null,"decided_by"?: string | null,"description"?: string,"id"?: string,"is_sample"?: boolean,"shoot_id"?: string,"slip_id"?: string | null
                   }
                   Relationships: [
                     {
       foreignKeyName: "shoot_expenses_added_by_fkey"
       columns: ["added_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "shoot_expenses_decided_by_fkey"
+      columns: ["decided_by"]
 isOneToOne: false
       referencedRelation: "profiles"
       referencedColumns: ["id"]
@@ -290,6 +502,56 @@ isOneToOne: false
       columns: ["shoot_id"]
 isOneToOne: false
       referencedRelation: "shoots"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "shoot_expenses_slip_id_fkey"
+      columns: ["slip_id"]
+isOneToOne: false
+      referencedRelation: "salary_slips"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"shoot_pay": {
+                  Row: {
+                    "amount": number,"created_at": string,"decided_at": string | null,"decided_by": string | null,"id": string,"is_sample": boolean,"shoot_id": string,"slip_id": string | null,"staff_id": string,"status": Database["public"]['Enums']["approval_status"]
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount": number,"created_at"?: string,"decided_at"?: string | null,"decided_by"?: string | null,"id"?: string,"is_sample"?: boolean,"shoot_id": string,"slip_id"?: string | null,"staff_id": string,"status"?: Database["public"]['Enums']["approval_status"]
+                  }
+                  Update: {
+                    "amount"?: number,"created_at"?: string,"decided_at"?: string | null,"decided_by"?: string | null,"id"?: string,"is_sample"?: boolean,"shoot_id"?: string,"slip_id"?: string | null,"staff_id"?: string,"status"?: Database["public"]['Enums']["approval_status"]
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "shoot_pay_decided_by_fkey"
+      columns: ["decided_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "shoot_pay_shoot_id_fkey"
+      columns: ["shoot_id"]
+isOneToOne: false
+      referencedRelation: "my_shoots"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "shoot_pay_shoot_id_fkey"
+      columns: ["shoot_id"]
+isOneToOne: false
+      referencedRelation: "shoots"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "shoot_pay_slip_id_fkey"
+      columns: ["slip_id"]
+isOneToOne: false
+      referencedRelation: "salary_slips"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "shoot_pay_staff_id_fkey"
+      columns: ["staff_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
       referencedColumns: ["id"]
     }
                   ]
@@ -415,6 +677,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"staff_pay": {
+                  Row: {
+                    "account_number": string | null,"bank_name": string | null,"fixed_salary": number,"ifsc": string | null,"is_sample": boolean,"joining_date": string | null,"normal_shoot_hours": number,"notes": string | null,"overtime_rate": number,"paid_leaves_per_month": number,"pan": string | null,"pay_upi": string | null,"per_shoot_rate": number,"staff_id": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "account_number"?: string | null,"bank_name"?: string | null,"fixed_salary"?: number,"ifsc"?: string | null,"is_sample"?: boolean,"joining_date"?: string | null,"normal_shoot_hours"?: number,"notes"?: string | null,"overtime_rate"?: number,"paid_leaves_per_month"?: number,"pan"?: string | null,"pay_upi"?: string | null,"per_shoot_rate"?: number,"staff_id": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "account_number"?: string | null,"bank_name"?: string | null,"fixed_salary"?: number,"ifsc"?: string | null,"is_sample"?: boolean,"joining_date"?: string | null,"normal_shoot_hours"?: number,"notes"?: string | null,"overtime_rate"?: number,"paid_leaves_per_month"?: number,"pan"?: string | null,"pay_upi"?: string | null,"per_shoot_rate"?: number,"staff_id"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "staff_pay_staff_id_fkey"
+      columns: ["staff_id"]
+isOneToOne: true
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"tasks": {
                   Row: {
                     "client_id": string | null,"created_at": string,"created_by": string | null,"deadline": string | null,"editor_id": string | null,"id": string,"is_sample": boolean,"links": string | null,"revision_count": number,"shoot_id": string | null,"status": Database["public"]['Enums']["task_status"],"title": string
@@ -504,20 +786,48 @@ isOneToOne: false
               "client": string,"end_time": string,"kind": string,"name": string,"shoot_id": string,"start_time": string
             }[]
                            },
+"claim_overtime":
+{ Args: { "p_hours": number,"p_reason": string,"p_shoot_id"?: string,"p_work_date": string }; Returns: string
+                           },
 "client_month_summary":
 { Args: { "p_month": string }; Returns: {
               "booked_pending": number,"carried_in": number,"client_id": string,"client_name": string,"done": number,"missed_shoots": string,"next_shoot": string,"overdue": number,"package_ends": string,"package_name": string,"package_shoots": number,"payment_due": number,"remaining": number
             }[]
                            },
+"decide_item":
+{ Args: { "p_amount"?: number,"p_approve": boolean,"p_id": string,"p_kind": string }; Returns: undefined
+                           },
+"finalise_salary":
+{ Args: { "p_adjustment"?: number,"p_adjustment_note"?: string,"p_advance_cuts"?: Json,"p_month": string,"p_staff": string }; Returns: string
+                           },
+"leave_clashes":
+{ Args: { "p_date": string,"p_staff_ids": (string)[] }; Returns: {
+              "from_date": string,"half_day": boolean,"name": string,"status": Database["public"]['Enums']["leave_status"],"to_date": string
+            }[]
+                           },
 "mark_as_shot":
 { Args: { "p_actual_end": string,"p_actual_start": string,"p_cash_collected"?: number,"p_content_ideas"?: string,"p_expenses"?: Json,"p_footage_link": string,"p_issues"?: string,"p_shoot_id": string,"p_what_was_shot": string }; Returns: undefined
                            },
+"reopen_salary":
+{ Args: { "p_slip": string }; Returns: undefined
+                           },
+"request_leave":
+{ Args: { "p_from": string,"p_half_day"?: boolean,"p_reason"?: string,"p_staff"?: string,"p_to": string }; Returns: string
+                           },
+"salary_preview":
+{ Args: { "p_month": string,"p_staff"?: string }; Returns: {
+              "calc": Json,"full_name": string,"is_active": boolean,"payable": number,"role": Database["public"]['Enums']["app_role"],"slip_id": string,"slip_no": string,"slip_status": Database["public"]['Enums']["slip_status"],"staff_id": string
+            }[]
+                           },
 "save_invoice":
 { Args: { "p_bill_month"?: string,"p_client_id": string,"p_discount"?: number,"p_due_date": string,"p_id": string,"p_issue_date": string,"p_items": Json,"p_notes"?: string }; Returns: string
+                           },
+"set_salary_paid":
+{ Args: { "p_mode"?: Database["public"]['Enums']["payment_mode"],"p_paid": boolean,"p_paid_on"?: string,"p_ref"?: string,"p_slip": string }; Returns: undefined
                            }
           }
           Enums: {
-            "app_role": "owner"|"manager"|"staff","invoice_status": "draft"|"sent"|"cancelled","payment_mode": "upi"|"cash"|"bank_transfer"|"cheque"|"card"|"other","shoot_payment_status": "unpaid"|"advance_paid"|"paid"|"included_in_package","shoot_status": "pending"|"shot"|"editing"|"client_review"|"delivered"|"cancelled","task_status": "todo"|"in_progress"|"in_review"|"done"
+            "app_role": "owner"|"manager"|"staff","approval_status": "waiting"|"approved"|"rejected","invoice_status": "draft"|"sent"|"cancelled","leave_status": "requested"|"approved"|"rejected","payment_mode": "upi"|"cash"|"bank_transfer"|"cheque"|"card"|"other","shoot_payment_status": "unpaid"|"advance_paid"|"paid"|"included_in_package","shoot_status": "pending"|"shot"|"editing"|"client_review"|"delivered"|"cancelled","slip_status": "finalised"|"paid","task_status": "todo"|"in_progress"|"in_review"|"done"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -637,7 +947,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "app_role": ["owner", "manager", "staff"],"invoice_status": ["draft", "sent", "cancelled"],"payment_mode": ["upi", "cash", "bank_transfer", "cheque", "card", "other"],"shoot_payment_status": ["unpaid", "advance_paid", "paid", "included_in_package"],"shoot_status": ["pending", "shot", "editing", "client_review", "delivered", "cancelled"],"task_status": ["todo", "in_progress", "in_review", "done"]
+            "app_role": ["owner", "manager", "staff"],"approval_status": ["waiting", "approved", "rejected"],"invoice_status": ["draft", "sent", "cancelled"],"leave_status": ["requested", "approved", "rejected"],"payment_mode": ["upi", "cash", "bank_transfer", "cheque", "card", "other"],"shoot_payment_status": ["unpaid", "advance_paid", "paid", "included_in_package"],"shoot_status": ["pending", "shot", "editing", "client_review", "delivered", "cancelled"],"slip_status": ["finalised", "paid"],"task_status": ["todo", "in_progress", "in_review", "done"]
           }
         }
 } as const

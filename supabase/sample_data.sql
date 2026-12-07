@@ -228,3 +228,81 @@ begin
 
   perform set_config('request.jwt.claims', '', true);
 end $$;
+
+-- ---------- Phase 3 sample: pay details, client pay, leave, advances, slips ----------
+--   Ravi:    fixed ₹15,000 + ₹500 per shoot + ₹200/h overtime, 1 paid leave a month,
+--            handles Chai Point (₹3,000/month). Advance ₹6,000 cut ₹2,000 a month.
+--   Neha:    no fixed salary - paid per client: Glow Skin ₹2,500 + FitZone ₹4,000,
+--            overtime ₹250/h. Bonus this month.
+--   Manager: fixed ₹30,000.
+-- Last month's slips for Ravi and the Manager are already finalised (Ravi's is paid).
+do $$
+declare
+  owner_id uuid := (select id from public.profiles where email = 'owner.sample@marktr.test');
+  mgr  uuid := (select id from public.profiles where email = 'manager.sample@marktr.test');
+  ravi uuid := (select id from public.profiles where email = 'ravi.sample@marktr.test');
+  neha uuid := (select id from public.profiles where email = 'neha.sample@marktr.test');
+  chai uuid := (select id from public.clients where business_name = 'SAMPLE Chai Point Cafe');
+  glow uuid := (select id from public.clients where business_name = 'SAMPLE Glow Skin Clinic');
+  gym  uuid := (select id from public.clients where business_name = 'SAMPLE FitZone Gym');
+  today date := (now() at time zone 'Asia/Kolkata')::date;
+  this_month date := date_trunc('month', (now() at time zone 'Asia/Kolkata')::date)::date;
+  last_month date := (date_trunc('month', (now() at time zone 'Asia/Kolkata')::date) - interval '1 month')::date;
+  two_months_ago date := (date_trunc('month', (now() at time zone 'Asia/Kolkata')::date) - interval '2 month')::date;
+  slip uuid;
+  s uuid;
+begin
+  insert into public.staff_pay (staff_id, fixed_salary, per_shoot_rate, overtime_rate, normal_shoot_hours,
+    paid_leaves_per_month, joining_date, pay_upi, notes, is_sample) values
+    (ravi, 15000, 500, 200, 8, 1, two_months_ago - 30, 'ravi@sampleupi', 'SAMPLE pay details', true),
+    (neha, 0, 0, 250, 8, 1, two_months_ago, 'neha@sampleupi', 'SAMPLE pay details', true),
+    (mgr, 30000, 0, 0, 8, 1, two_months_ago - 90, null, 'SAMPLE pay details', true);
+  update public.staff_pay set bank_name = 'SAMPLE Bank', account_number = '111122223333', ifsc = 'SMPL0000001'
+  where staff_id = mgr;
+
+  insert into public.client_handlers (staff_id, client_id, monthly_amount, start_date, notes, is_sample) values
+    (ravi, chai, 3000, two_months_ago, 'SAMPLE shooter for Chai Point', true),
+    (neha, glow, 2500, two_months_ago, 'SAMPLE shooter + editor', true),
+    (neha, gym,  4000, two_months_ago, 'SAMPLE shooter + editor', true);
+
+  -- Per-shoot pay for Ravi's past shoots: last month's approved, this month's waiting.
+  insert into public.shoot_pay (shoot_id, staff_id, amount, status, decided_by, decided_at, is_sample)
+  select sh.id, ravi, 500,
+         case when sh.shoot_date < this_month then 'approved' else 'waiting' end::public.approval_status,
+         case when sh.shoot_date < this_month then owner_id end,
+         case when sh.shoot_date < this_month then now() end, true
+  from public.shoots sh join public.shoot_staff ss on ss.shoot_id = sh.id
+  where ss.staff_id = ravi and sh.is_sample and sh.status not in ('pending', 'cancelled')
+    and sh.shoot_date >= last_month;
+
+  -- Overtime: Ravi's approved one last month, a waiting claim this month; Neha approved this month.
+  insert into public.overtime (staff_id, work_date, hours, amount, reason, source, status, created_by, decided_by, decided_at, is_sample) values
+    (ravi, last_month + 9, 2, 400, 'SAMPLE Stayed back to reshoot product photos', 'claim', 'approved', ravi, owner_id, now(), true),
+    (ravi, greatest(today - 7, this_month), 1.5, 300, 'SAMPLE Festive reel ran late', 'claim', 'waiting', ravi, null, null, true),
+    (neha, this_month, 1, 250, 'SAMPLE Late edit for gym launch', 'claim', 'approved', neha, owner_id, now(), true);
+
+  -- Leave: Ravi took 2 days last month (1 paid, 1 unpaid). Neha has asked for leave
+  -- on the day of the "Barista story" shoot (shows the booking warning). Ravi asked for a half day.
+  insert into public.leaves (staff_id, from_date, to_date, half_day, reason, status, requested_by, decided_by, decided_at, is_sample) values
+    (ravi, last_month + 14, last_month + 15, false, 'SAMPLE Family function', 'approved', ravi, owner_id, now(), true),
+    (neha, today + 5, today + 6, false, 'SAMPLE Sister''s wedding', 'requested', neha, null, null, true),
+    (ravi, today + 12, today + 12, true, 'SAMPLE Doctor appointment', 'requested', ravi, null, null, true);
+
+  -- Advance and bonus
+  insert into public.advances (staff_id, amount, given_on, monthly_cut, mode, note, is_sample) values
+    (ravi, 6000, last_month + 3, 2000, 'upi', 'SAMPLE Advance for bike repair', true);
+  insert into public.bonuses (staff_id, month, amount, reason, is_sample) values
+    (neha, this_month, 2000, 'SAMPLE Gym launch reels went viral', true);
+
+  -- An expense Ravi paid himself at last week's shoot, waiting for approval
+  select sh.id into s from public.shoots sh where sh.is_sample and sh.title = 'SAMPLE Festive offer reel';
+  insert into public.shoot_expenses (shoot_id, description, amount, added_by, is_sample)
+  values (s, 'SAMPLE Auto fare + props', 350, ravi, true);
+
+  -- Finalise last month as the sample owner (uses the real calculation)
+  perform set_config('request.jwt.claims', json_build_object('sub', owner_id, 'role', 'authenticated')::text, true);
+  slip := public.finalise_salary(ravi, last_month);
+  perform public.set_salary_paid(slip, true, this_month + 1, 'upi', 'SAMPLE UPI 7781');
+  perform public.finalise_salary(mgr, last_month);
+  perform set_config('request.jwt.claims', '', true);
+end $$;

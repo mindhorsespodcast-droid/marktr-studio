@@ -97,7 +97,7 @@ const DESKTOP = { width: 1366, height: 900 };
   await page.getByLabel(/SAMPLE Ravi/).check();
   await page.getByLabel(/SAMPLE Sony A7 IV/).check();
   await page.getByRole("button", { name: "Book shoot" }).click();
-  await page.getByText("Double booking warning").waitFor();
+  await page.getByText("Booking warning").waitFor();
   const warn = await alertBox(page).textContent();
   check("Booking: double-booking warning names Ravi and the camera", warn.includes("SAMPLE Ravi") && warn.includes("Sony A7 IV"), warn);
   check("Booking: form kept values while warning", (await page.inputValue("#title")) === "TEST rooftop reels");
@@ -189,7 +189,7 @@ const DESKTOP = { width: 1366, height: 900 };
   await shot(page, "10-staff-menu-phone");
   await page.locator("summary:visible").first().click();
 
-  for (const path of ["/clients", "/calendar", "/team", "/packages", "/dashboard", "/invoices", "/invoices/new", "/settings"]) {
+  for (const path of ["/clients", "/calendar", "/team", "/packages", "/dashboard", "/invoices", "/invoices/new", "/settings", "/salaries", "/approvals", "/leave"]) {
     await page.goto(`${BASE}${path}`);
     check(`Staff: ${path} is blocked`, !page.url().endsWith(path));
   }
@@ -252,10 +252,154 @@ const DESKTOP = { width: 1366, height: 900 };
   await ctx.close();
 }
 
+
+// ---------- Phase 3: owner approvals and salaries (desktop) ----------
+const ist = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
+const plusDays = (d, n) => new Date(Date.parse(`${d}T00:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
+const lastMonth = new Date(Date.UTC(+ist.slice(0, 4), +ist.slice(5, 7) - 2, 1)).toISOString().slice(0, 7);
+let managerSlipUrl = "";
+{
+  const { ctx, page, errors } = await session("owner", DESKTOP);
+  check("Owner: menu has Salaries and Approvals", await page.getByRole("link", { name: "Salaries" }).first().isVisible() && await page.getByRole("link", { name: /Approvals/ }).first().isVisible());
+
+  await page.goto(`${BASE}/approvals`);
+  check("Approvals: lists leave, per-shoot pay, overtime and expenses",
+    await page.getByRole("heading", { name: "Leave requests" }).isVisible() && await page.getByRole("heading", { name: "Overtime" }).isVisible()
+    && await page.getByRole("heading", { name: "Shoot expenses" }).isVisible());
+  const nehaLeave = page.locator("li", { hasText: "SAMPLE Sister's wedding" });
+  check("Approvals: warns that Neha is booked for a shoot on her leave days", await nehaLeave.getByText(/Booked for shoots/).isVisible());
+  await shot(page, "20-owner-approvals");
+  await nehaLeave.getByRole("button", { name: "Approve" }).click();
+  await nehaLeave.waitFor({ state: "detached" });
+  check("Approvals: leave approved and removed from the list", true);
+  const exp = page.locator("li", { hasText: "SAMPLE Auto fare + props" });
+  await exp.locator("input[name=amount]").fill("300");
+  await exp.getByRole("button", { name: "Approve" }).click();
+  await exp.waitFor({ state: "detached" });
+  check("Approvals: expense approved with a changed amount", true);
+
+  await page.goto(`${BASE}/salaries`);
+  check("Salaries: lists Ravi, Neha and the Manager as drafts",
+    (await page.locator("tr", { hasText: "SAMPLE" }).count()) === 3 && await page.locator("tr", { hasText: "SAMPLE Neha" }).getByText("Draft").isVisible());
+  await shot(page, "21-owner-salaries");
+
+  await page.locator("tr", { hasText: "SAMPLE Ravi" }).getByRole("link", { name: "Open" }).click();
+  await page.waitForURL(/\/salaries\/[0-9a-f-]+/);
+  check("Salary draft: shows the expense pay-back of ₹300", await page.getByText(/Expense pay-back: SAMPLE Auto fare/).isVisible() && await page.getByText("₹300").first().isVisible());
+  await shot(page, "22-owner-salary-draft");
+  page.once("dialog", (d) => d.accept());
+  await page.fill("#adjustment", "250");
+  await page.getByRole("button", { name: "Finalise salary" }).click();
+  await alertBox(page).waitFor();
+  check("Finalise: adjustment without a reason is explained", (await alertBox(page).textContent()).includes("reason"));
+  await page.fill("#adjustment_note", "Travel allowance");
+  page.once("dialog", (d) => d.accept());
+  await page.getByRole("button", { name: "Finalise salary" }).click();
+  await page.getByRole("link", { name: "Print / PDF slip" }).waitFor();
+  check("Finalise: slip created with the adjustment", await page.getByText("Adjustment: Travel allowance").isVisible());
+  await page.getByRole("button", { name: "Mark as paid" }).click();
+  await page.getByText("Marked as paid.").waitFor();
+  check("Mark as paid works", await page.getByText(/Paid on/).isVisible());
+  await shot(page, "23-owner-salary-slip-paid");
+  const print = await page.getByRole("link", { name: "Print / PDF slip" }).getAttribute("href");
+  await page.goto(`${BASE}${print}`);
+  check("Printable salary slip: earnings, deductions and net pay", await page.getByText("Net pay").isVisible() && await page.getByText("Total earnings").isVisible() && await page.getByText("Total deductions").isVisible());
+  await shot(page, "24-printable-salary-slip");
+
+  await page.goto(`${BASE}/salaries?m=${lastMonth}`);
+  await page.locator("tr", { hasText: "SAMPLE Manager" }).getByRole("link", { name: "Open" }).click();
+  await page.getByRole("link", { name: "Print / PDF slip" }).waitFor();
+  managerSlipUrl = await page.getByRole("link", { name: "Print / PDF slip" }).getAttribute("href");
+
+  await page.goto(`${BASE}/team`);
+  await page.locator("li", { hasText: "neha.sample@marktr.test" }).getByRole("link", { name: /Pay details/ }).click();
+  await page.waitForURL(/\/team\/[0-9a-f-]+$/);
+  check("Pay page: Neha's 2 clients and monthly total", await page.getByText("₹6,500/month now").isVisible());
+  await page.fill("#bonus_amount", "1500");
+  await page.fill("#bonus_reason", "TEST festive bonus");
+  await page.getByRole("button", { name: "+ Add bonus" }).click();
+  await page.getByText("Bonus saved.").waitFor();
+  check("Pay page: bonus added", await page.getByText("TEST festive bonus").isVisible());
+  await shot(page, "25-owner-person-pay-page");
+
+  await page.goto(`${BASE}/clients`);
+  await page.locator("a:visible", { hasText: "SAMPLE Glow Skin Clinic" }).first().click();
+  await page.waitForURL(/\/clients\/[0-9a-f-]+$/);
+  check("Client page (owner): shows who handles the client and their pay", await page.getByRole("heading", { name: "Who handles this client" }).isVisible() && await page.getByText("₹2,500/month").isVisible());
+  check("Owner: no browser errors (Phase 3)", errors.length === 0, errors.join(" | "));
+  await ctx.close();
+}
+
+// ---------- Phase 3: manager sees leave, not money ----------
+{
+  const { ctx, page } = await session("manager", DESKTOP);
+  check("Manager: menu has Leave but no Salaries/Approvals",
+    await page.getByRole("link", { name: "Leave" }).first().isVisible() && (await page.getByRole("link", { name: "Salaries" }).count()) === 0 && (await page.getByRole("link", { name: /Approvals/ }).count()) === 0);
+  for (const path of ["/salaries", "/approvals"]) {
+    await page.goto(`${BASE}${path}`);
+    check(`Manager: ${path} is blocked`, !page.url().endsWith(path));
+  }
+  await page.goto(`${BASE}${managerSlipUrl}`);
+  check("Manager: can open their OWN salary slip", await page.getByText("Net pay").isVisible());
+  await page.goto(`${BASE}/leave?m=${plusDays(ist, 5).slice(0, 7)}`);
+  check("Leave page: shows Neha's approved leave", await page.getByText("SAMPLE Sister's wedding").isVisible());
+  await shot(page, "26-manager-leave");
+  await page.goto(`${BASE}/clients`);
+  await page.locator("a:visible", { hasText: "SAMPLE Glow Skin Clinic" }).first().click();
+  await page.waitForURL(/\/clients\/[0-9a-f-]+$/);
+  check("Manager: client page hides who-is-paid-what", (await page.getByText("Who handles this client").count()) === 0);
+
+  await page.goto(`${BASE}/shoots/new`);
+  await page.selectOption("#client_id", { label: "SAMPLE FitZone Gym" });
+  await page.fill("#shoot_date", plusDays(ist, 5));
+  await page.fill("#start_time", "16:00");
+  await page.fill("#end_time", "17:00");
+  await page.getByLabel(/SAMPLE Neha/).check();
+  await page.getByRole("button", { name: "Book shoot" }).click();
+  await page.getByText("Booking warning").waitFor();
+  check("Booking: warns that Neha is on leave", (await alertBox(page).textContent()).includes("SAMPLE Neha is on leave"));
+  await shot(page, "27-booking-leave-warning");
+  await ctx.close();
+}
+
+// ---------- Phase 3: staff My pay (phone) ----------
+{
+  const { ctx, page, errors } = await session("ravi", PHONE);
+  await page.locator("summary:visible").first().click();
+  check("Staff: menu has My pay", await page.getByRole("link", { name: "My pay" }).isVisible());
+  await page.getByRole("link", { name: "My pay" }).click();
+  await page.waitForURL(/\/my-pay$/);
+  check("My pay: shows own slips (last month paid, this month paid)", (await page.getByText("Paid", { exact: true }).count()) >= 2);
+  check("My pay: shows advance still owed", await page.getByText(/still to pay back/i).isVisible());
+  await page.fill("#from_date", plusDays(ist, 20));
+  await page.fill("#reason", "TEST trip");
+  await page.getByRole("button", { name: "Send request" }).click();
+  await page.getByText("Leave request sent to the owner.").waitFor();
+  check("My pay: leave request sent", await page.getByText("TEST trip").isVisible());
+  await page.fill("#hours", "2");
+  await page.fill("#ot_reason", "TEST late edit");
+  await page.getByRole("button", { name: "Send claim" }).click();
+  await page.getByText("Overtime claim sent to the owner.").waitFor();
+  check("My pay: overtime claim sent and shows ₹400 waiting", await page.getByText(/TEST late edit/).isVisible() && await page.getByText("₹400").first().isVisible());
+  await shot(page, "28-staff-my-pay-phone");
+  const own = await page.locator("a[href^='/print/salary/']").first().getAttribute("href");
+  await page.goto(`${BASE}${own}`);
+  check("Staff: can open own slip", await page.getByText("Net pay").isVisible());
+  await shot(page, "29-staff-salary-slip-phone");
+  await page.goto(`${BASE}${managerSlipUrl}`);
+  check("Staff: cannot open the manager's slip", !(await page.getByText("Net pay").isVisible()));
+  for (const path of ["/team/" + "00000000-0000-0000-0000-000000000000", "/salaries/00000000-0000-0000-0000-000000000000"]) {
+    await page.goto(`${BASE}${path}`);
+    check(`Staff: ${path.split("/")[1]} pages blocked`, !page.url().includes(path));
+  }
+  check("Staff: no browser errors (Phase 3)", errors.length === 0, errors.join(" | "));
+  await ctx.close();
+}
+
 // ---------- Phone width check: nothing wider than the screen ----------
 {
   const { ctx, page } = await session("owner", PHONE);
-  for (const path of ["/dashboard", "/calendar", "/clients", "/shoots/new", "/packages", "/equipment", "/team", "/shoots", "/invoices", "/invoices/new", "/settings"]) {
+  for (const path of ["/dashboard", "/calendar", "/clients", "/shoots/new", "/packages", "/equipment", "/team", "/shoots", "/invoices", "/invoices/new", "/settings", "/salaries", "/approvals", "/leave", "/my-pay"]) {
     await page.goto(`${BASE}${path}`);
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     check(`375px: ${path} has no sideways scrolling`, overflow <= 1, `${overflow}px too wide`);

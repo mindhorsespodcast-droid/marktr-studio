@@ -2,7 +2,27 @@
 
 Marktr's internal tool for clients, shoots, payments and salaries. *The Future of Marketing.*
 
-## What works now (Phases 1 and 2)
+## What works now (Phases 1, 2 and 3)
+
+### Phase 3: staff, leave and salary
+**Salary = Fixed salary + Client pay + Per-shoot pay + Overtime + Bonus + Expense pay-back − Advance cut − Unpaid leave (± Adjustment)**
+
+| Screen | Who | What it does |
+|---|---|---|
+| **Pay details** (Team → a person) | Owner | Fixed salary, per-shoot rate, overtime rate per hour, normal shoot hours, paid leave days per month, UPI/bank. Clients they handle with a monthly amount each. Advances (cut per month), bonuses, leave, all their slips. |
+| **Who handles this client** (on each client page) | Owner | Add a person and their monthly pay for this client. Paid only in months the client has a package. |
+| **Approvals** | Owner | One inbox: leave requests (warns if they're booked for a shoot), per-shoot pay, overtime (automatic when a shoot runs past normal hours, or claimed), shoot expenses to pay back. Change an amount, approve, reject, or **Approve all**. |
+| **Salaries** (pick a month) | Owner | Everyone's amount with the breakdown, total / paid / still to pay. **Finalise** one person (with an advance cut change or an adjustment + reason) or all drafts at once. **Mark as paid** (UPI, bank, cash + reference). Reopen a slip until it's paid. |
+| **Salary slip** (Print / PDF) | Owner, and each person for their own | White A4 slip: earnings, deductions, net pay in words, leave days, paid-to details. Numbered MKT/SAL/2026-27/001. |
+| **My pay** (phone-first) | Staff and Manager (own only) | My slips, shoot pay and overtime waiting for the next slip, advance still owed. **Ask for leave**, **claim overtime**, cancel / withdraw while still waiting. |
+| **Leave** | Owner, Manager | Who is on leave, day by day. The shoot booking form **warns if someone is on leave**. Only the Owner approves. |
+
+Rules worth knowing:
+- Unpaid leave = leave days beyond their paid allowance; cut from **fixed salary only** (fixed ÷ days in month × unpaid days). Half day = 0.5.
+- Client pay: the full monthly amount if they handled the client at any point that month. If the amount changed mid-month, the newest amount counts. Use an adjustment for anything unusual.
+- Approved items that miss a month's slip go on the next one, so nothing is lost.
+- A finalised slip is frozen. To change it, reopen it (only while not marked paid).
+
 
 ### Phase 2: dashboard, bills and payments
 | Screen | Who | What it does |
@@ -33,11 +53,10 @@ Marktr's internal tool for clients, shoots, payments and salaries. *The Future o
 
 **Privacy rules live in the database itself**, not just in the screens:
 - **Owner:** everything.
-- **Manager:** clients, packages, calendar, shoots, payment status. Can't change roles, can't move a shoot back to Pending, and won't see salaries (Phase 3).
-- **Staff:** only shoots they're assigned to (client name, location, contact, team, gear). They can't see client GST numbers, notes, packages, prices or anyone else's shoots.
+- **Manager:** clients, packages, calendar, shoots, payment status, bills, leave dates. Can't change roles, can't move a shoot back to Pending, can't see anyone's pay or approve leave (only their own slips in My pay).
+- **Staff:** their own slips, leave, overtime and advances in My pay; only shoots they're assigned to (client name, location, contact, team, gear). They can't see client GST numbers, notes, packages, prices or anyone else's shoots.
 
 ## Coming next
-- **Phase 3:** staff, attendance, leave, salary, approvals, printable salary slips.
 - **Phase 4:** tasks board, ideas, reminders.
 
 ---
@@ -54,7 +73,9 @@ You need: a free [Supabase](https://supabase.com) account, and [Node.js](https:/
 1. In Supabase open **SQL Editor → New query**.
 2. Open the file `supabase/migrations/20261207000001_phase1.sql` from this project, copy **all** of it, paste it in, click **Run**. You should see "Success. No rows returned".
 
-Then do the same with `supabase/migrations/20261208000001_phase2.sql` (bills, payments, dashboard). **Always run the migration files in order, oldest first.**
+Then do the same with `supabase/migrations/20261208000001_phase2.sql` (bills, payments, dashboard), then `supabase/migrations/20261209000001_phase3.sql` (staff pay, leave, salary slips). **Always run the migration files in order, oldest first.**
+
+**Already live with Phases 1 and 2?** Only run the Phase 3 file (`20261209000001_phase3.sql`) in the SQL Editor. Your data stays.
 
 ### 3. Switch off public sign-up
 **Authentication → Sign In / Providers → Email**: turn **"Allow new users to sign up"** OFF. (Only you add people, from the Team page.)
@@ -129,7 +150,7 @@ Put the local URL and keys that `npx supabase status` prints into `.env.local`, 
 npm run test:roles
 ```
 
-This logs in as Owner, Manager and both Staff and checks 57 rules directly against the database (e.g. staff can't see clients or money, can't mark someone else's shoot; managers can create bills but can't cancel them, delete payments or change bank details; carry-forward numbers are right).
+This logs in as Owner, Manager and both Staff and checks 119 rules directly against the database (e.g. staff can't see clients or money, can't mark someone else's shoot; managers can create bills but can't cancel them, delete payments or change bank details; carry-forward numbers are right; staff see only their own pay; managers see no pay; salary maths, leave cuts, advance cuts and approvals work).
 
 ```bash
 npm run build && npm run start
@@ -139,17 +160,17 @@ npm run build && npm run start
 npm run test:screens
 ```
 
-This clicks through the real app as each role on phone and desktop sizes (60 checks) and saves screenshots in `screenshots/`. It changes sample data, so run `npm run db:reset` before running `test:roles` again.
+This clicks through the real app as each role on phone and desktop sizes (99 checks) and saves screenshots in `screenshots/`. It changes sample data, so run `npm run db:reset` before running `test:roles` again.
 
 ## What's where
 
 | Folder / file | What it is |
 |---|---|
 | `app/login` | Login page |
-| `app/(app)/…` | All screens after login (calendar, shoots, clients, packages, equipment, team, notifications) |
+| `app/(app)/…` | All screens after login (calendar, shoots, clients, packages, bills, salaries, approvals, leave, my pay, team, notifications) |
 | `components/` | Shared look: buttons, status badges, logo, menu |
 | `lib/` | Login check, India date/rupee formatting, status names and colours |
-| `supabase/migrations/` | The database: tables, privacy rules, Mark as Shot logic |
+| `supabase/migrations/` | The database: tables, privacy rules, Mark as Shot, bill numbers, salary calculation |
 | `supabase/sample_data.sql` / `remove_sample_data.sql` | Add / remove the sample data |
 | `scripts/` | The two automatic test scripts |
 | `reference/` | Your logo and website screenshot (style reference) |

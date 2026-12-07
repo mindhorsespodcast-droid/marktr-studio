@@ -17,7 +17,6 @@ One line per important choice, and why.
 - **Bill photos in a private storage bucket**, each person uploads only into their own folder; photos are shrunk on the phone before upload to save mobile data.
 - **Sample data is marked `is_sample` and prefixed "SAMPLE"** so one script removes it all.
 - **Notifications are in-app only for now** (free). WhatsApp/email messages cost money and need approval first.
-- **Overtime will be entered by hand and approved by the Owner** (Phase 3), as agreed.
 - **GST default 18%: CGST + SGST for same-state clients, IGST for other states** (Phase 2 bills) - that's why clients have a State field.
 - **Pages always show live data** (Next.js page caching off) - right for an internal tool where statuses change all day.
 - **Vercel Hobby plan is non-commercial**; Pro (~$20/month) will be needed before real use. Decide before going live.
@@ -30,3 +29,16 @@ One line per important choice, and why.
 - **WhatsApp reminder = a wa.me link** with the message pre-typed. Free, needs no WhatsApp Business API; someone presses Send.
 - **Carry forward is calculated month by month from the package start**, using the package active in each month; it stops if the client has no package that month. Extra shoots beyond the package don't eat into next month.
 - **A shoot counts as "done" once it is Shot or later** (Editing, Client Review, Delivered). Cancelled shoots don't count.
+
+## Phase 3: staff, leave and salary
+- **Salary has 3 sources: fixed salary, client pay (a monthly amount per client handled) and per-shoot pay.** Any can be ₹0, so it fits fixed-salary, per-client and mixed people.
+- **Client pay is the full monthly amount if the person handled the client at any point that month**, and only if the client had a package that month. If the amount changed mid-month, the newest amount is used (never paid twice). Odd cases are handled with an adjustment + reason on the slip.
+- **Leave only, no daily attendance.** Everyone counts as present unless on approved leave. Leave days beyond the person's paid allowance are cut from **fixed salary only** (fixed ÷ days in the month × days). Every calendar day in a leave range counts; half day = 0.5.
+- **Only the Owner approves** leave, per-shoot pay, overtime and expenses. Managers see leave dates (for planning) but no pay.
+- **Per-shoot pay and overtime are created automatically when a shoot is marked Shot** (overtime = actual hours beyond the person's normal shoot hours × their rate). They wait for approval. Moving the shoot back to Pending removes them if they're not on a slip yet.
+- **Shoot expenses staff paid themselves are paid back on their slip** after approval; client cash collected at shoots stays off salary.
+- **Drafts are calculated live; finalising freezes a copy** (lines, totals, bank details). Approved items that missed a slip roll onto the next one. A slip can be reopened until it's marked paid; a paid slip can be marked unpaid first.
+- **Advances are cut a set amount per month** (or all at once), and the owner can change the cut when finalising. Payable can never go below ₹0.
+- **Salary slip numbers `MKT/SAL/2026-27/001`**, by financial year, using the same bill prefix from Settings.
+- **All salary maths lives in the database** (`salary_calc`), so the screen, the slip and the tests always agree.
+- **Staff print their own slips from My pay**; the letterhead (name/address) is read with the server key because staff can't read Settings.

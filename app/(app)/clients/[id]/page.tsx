@@ -8,14 +8,16 @@ import { PageHeader } from "@/components/PageHeader";
 import { PaymentBadge } from "@/components/PaymentBadge";
 import type { PaymentState } from "@/lib/money";
 import { Pill, StatusBadge } from "@/components/StatusBadge";
-import { btnPrimary, btnSecondary, card, eyebrow, h2, td, th } from "@/components/ui";
+import { btnPrimary, btnSecondary, card, eyebrow, h2, input, label, td, th } from "@/components/ui";
 import { ChangePackageForm } from "./ChangePackageForm";
 import { changePackageAction, endPackageAction } from "../actions";
+import { ActionForm } from "@/components/ActionForm";
+import { addClientHandlerAction } from "../../salaries/actions";
 
 export const metadata = { title: "Client" };
 
 export default async function ClientPage({ params }: PageProps<"/clients/[id]">) {
-  await requireAdmin();
+  const me = await requireAdmin();
   const { id } = await params;
   const today = todayIST();
   const supabase = await createClient();
@@ -29,6 +31,15 @@ export default async function ClientPage({ params }: PageProps<"/clients/[id]">)
   ]);
   const month = summary?.find((r) => r.client_id === id);
   if (!c) notFound();
+  // Owner only: who handles this client and their monthly pay for it (RLS returns nothing for others)
+  const isOwner = me.role === "owner";
+  const [{ data: handlers }, { data: team }] = isOwner
+    ? await Promise.all([
+        supabase.from("client_handlers").select("id, staff_id, monthly_amount, start_date, end_date, profiles(full_name)").eq("client_id", id).order("start_date", { ascending: false }),
+        supabase.from("profiles").select("id, full_name").eq("is_active", true).order("full_name"),
+      ])
+    : [{ data: null }, { data: null }];
+  const handling = (handlers ?? []).filter((h) => !h.end_date || h.end_date >= today);
   const current = history?.find((h) => !h.end_date || h.end_date >= today);
   const pkg = current?.packages;
 
@@ -124,6 +135,34 @@ export default async function ClientPage({ params }: PageProps<"/clients/[id]">)
           {(!bills || bills.length === 0) && <li className="p-4 text-sm text-muted">No bills yet.</li>}
         </ul>
       </section>
+
+      {isOwner && (
+        <section className={`${card} mt-6 p-5 sm:p-6`}>
+          <h2 className={`${h2} mb-1`}>Who handles this client</h2>
+          <p className="mb-4 text-sm text-muted">Owner only. Their monthly pay for this client goes on their salary slip.</p>
+          <ul className="mb-5 divide-y divide-line">
+            {handling.map((h) => (
+              <li key={h.id} className="flex flex-wrap items-center justify-between gap-2 py-3 text-sm">
+                <Link href={`/team/${h.staff_id}`} className="font-semibold underline-offset-4 hover:underline">{h.profiles?.full_name}</Link>
+                <span className="text-muted"><b className="text-white">{rupees(h.monthly_amount)}/month</b> · since {niceDate(h.start_date, { weekday: false })}{h.end_date ? ` · until ${niceDate(h.end_date, { weekday: false })}` : ""}</span>
+              </li>
+            ))}
+            {handling.length === 0 && <li className="py-2 text-sm text-muted">Nobody yet.</li>}
+          </ul>
+          <ActionForm action={addClientHandlerAction.bind(null, null, id)} reset className="grid gap-3 border-t border-line pt-4 sm:grid-cols-4 sm:items-end">
+            <div className="sm:col-span-2">
+              <label htmlFor="staff_id" className={label}>Person</label>
+              <select id="staff_id" name="staff_id" required defaultValue="" className={input}>
+                <option value="" disabled>Select person</option>
+                {(team ?? []).map((p) => <option key={p.id} value={p.id}>{p.full_name}</option>)}
+              </select>
+            </div>
+            <div><label htmlFor="monthly_amount" className={label}>Monthly (₹)</label><input id="monthly_amount" name="monthly_amount" inputMode="decimal" required placeholder="0" className={input} /></div>
+            <div><label htmlFor="start_date" className={label}>From</label><input id="start_date" name="start_date" type="date" required defaultValue={`${today.slice(0, 7)}-01`} className={input} /></div>
+            <div className="sm:col-span-4"><button className={btnSecondary}>+ Add person</button><span className="ml-3 text-xs text-muted">To end or change an amount, open the person&apos;s pay page.</span></div>
+          </ActionForm>
+        </section>
+      )}
 
       <section className="mt-6">
         <h2 className={`${h2} mb-4`}>Package history</h2>
