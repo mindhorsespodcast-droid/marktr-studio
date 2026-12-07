@@ -1,0 +1,44 @@
+@import "tailwindcss";
+
+/* Marktr brand: monochrome dark. Colour only for status. */
+@theme {
+  --color-bg: #050505;
+  --color-card: #111111;
+  --color-card-2: #181818;
+  --color-line: #222222;
+  --color-line-strong: #333333;
+  --color-fg: #ffffff;
+  --color-muted: #a3a3a3;
+  --color-pending: #facc15; /* yellow */
+  --color-shot: #22c55e;    /* green */
+  --color-overdue: #f87171; /* red */
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+}
+
+html {
+  color-scheme: dark;
+  background: var(--color-bg);
+}
+body {
+  background: var(--color-bg);
+  color: var(--color-fg);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Native date/time pickers: white icons on dark */
+input[type="date"]::-webkit-calendar-picker-indicator,
+input[type="time"]::-webkit-calendar-picker-indicator {
+  filter: invert(1);
+  opacity: 0.7;
+}
+
+:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+/* Printing (salary slips, bills later): plain white paper */
+@media print {
+  html, body { background: #fff !important; color: #000 !important; }
+  .no-print { display: none !important; }
+}

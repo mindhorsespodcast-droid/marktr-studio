@@ -1,0 +1,19 @@
+# Dependencies and builds
+node_modules/
+.next/
+out/
+*.tsbuildinfo
+next-env.d.ts
+
+# Secrets - NEVER commit these
+.env
+.env.local
+.env.*.local
+!.env.example
+
+# Test screenshots
+screenshots/
+
+# OS
+.DS_Store
+Thumbs.db
