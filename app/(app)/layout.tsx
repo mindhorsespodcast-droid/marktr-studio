@@ -30,6 +30,9 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
     me.role === "staff"
       ? [
           { href: "/my-shoots", label: "My shoots" },
+          { href: "/my-tasks", label: "My tasks" },
+          { href: "/ideas", label: "Ideas" },
+          { href: "/reminders", label: "Reminders" },
           { href: "/my-pay", label: "My pay" },
           { href: "/notifications", label: "Notifications", badge: unread ?? 0 },
         ]
@@ -38,6 +41,10 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
           { href: "/calendar", label: "Shoot calendar" },
           { href: "/shoots", label: "All shoots" },
           { href: "/my-shoots", label: "My shoots" },
+          { href: "/tasks", label: "Tasks" },
+          { href: "/my-tasks", label: "My tasks" },
+          { href: "/ideas", label: "Ideas" },
+          { href: "/reminders", label: "Reminders" },
           { href: "/clients", label: "Clients" },
           { href: "/packages", label: "Packages" },
           { href: "/invoices", label: "Bills & payments" },

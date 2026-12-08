@@ -42,3 +42,8 @@ One line per important choice, and why.
 - **Salary slip numbers `MKT/SAL/2026-27/001`**, by financial year, using the same bill prefix from Settings.
 - **All salary maths lives in the database** (`salary_calc`), so the screen, the slip and the tests always agree.
 - **Staff print their own slips from My pay**; the letterhead (name/address) is read with the server key because staff can't read Settings.
+- **Edits left are counted by type** (reels, videos/ads, photos, posts/designs) from the package, and "delivered" is typed in when a task is approved as Done. Counted in the month it was approved; carry forward/expire follows the client's shoot setting.
+- **Only Owner/Manager approve tasks as Done**; staff move their own tasks to In progress / In review. Reopening a Done task clears what was delivered.
+- **Marking the shoot Delivered stays a button** on the finished task, not automatic, because one shoot can have several tasks.
+- **Staff see the whole ideas bank** but only tag clients they shoot for; their ideas always start as New.
+- **Reminders and the 9 am summary use pg_cron** (free, inside Supabase) and land in the existing notifications bell. No email/WhatsApp yet, so no extra cost.

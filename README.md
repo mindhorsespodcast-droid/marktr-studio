@@ -2,7 +2,25 @@
 
 Marktr's internal tool for clients, shoots, payments and salaries. *The Future of Marketing.*
 
-## What works now (Phases 1, 2 and 3)
+## What works now (Phases 1 to 4)
+
+### Phase 4: tasks, edits left, ideas, reminders
+| Screen | Who | What it does |
+|---|---|---|
+| **Tasks** (board) | Owner, Manager | Four columns: To do, In progress, In review, Done (last 14 days). Filter by person or client. Cards show type, priority, deadline (red when late) and revisions used vs. the package. An editing task is created automatically when a shoot is marked as Shot. |
+| **Task page** | Owner, Manager, and the person it's assigned to | Brief, footage link, final link, comments, history. Staff: **Start working → Send for review**. Owner/Manager: **Approve as Done** (enter what was delivered: reels, videos/ads, photos, posts/designs), **Send back** (counts a revision), **Reopen**, and **Mark shoot as Delivered** once the edit is done. |
+| **My tasks** (phone-first) | Everyone | Your tasks grouped: Overdue, Changes needed, Due today, Coming up, Waiting for approval, Done. |
+| **Edits left** | Owner, Manager | Each package now has edits per month by type. Dashboard client table and each client page show what's left this month; alerts in the last week of the month. |
+| **Ideas** | Everyone | Ideas bank for reels, posts, campaigns. Content ideas from shoot reports go in automatically. Owner/Manager approve, **Turn into task**, or **Book a shoot**. Staff can remove their own ideas while still New. |
+| **Reminders** | Everyone | Set a reminder (once, daily, weekly, monthly). Owner/Manager can set one for anyone. It arrives in notifications (the bell). |
+| **9 am summary** | Everyone | Every morning in notifications: tomorrow's shoots, your tasks due or late; Owner/Manager get the day's overview; Owner gets a salaries reminder on the last day of the month. |
+
+Rules worth knowing:
+- **Edits left = package edits this month + carried forward − delivered.** Delivered counts come from tasks approved as Done, in the month they were approved. Carry forward or expire follows the client's setting (same as shoots).
+- Only Owner/Manager mark a task Done. Reopening a Done task gives its edits back.
+- Staff see only their own tasks and their comments; they see the whole ideas bank.
+- Reminders and the 9 am summary use Supabase's built-in scheduler (pg_cron), which is free.
+
 
 ### Phase 3: staff, leave and salary
 **Salary = Fixed salary + Client pay + Per-shoot pay + Overtime + Bonus + Expense pay-back − Advance cut − Unpaid leave (± Adjustment)**
@@ -57,7 +75,7 @@ Rules worth knowing:
 - **Staff:** their own slips, leave, overtime and advances in My pay; only shoots they're assigned to (client name, location, contact, team, gear). They can't see client GST numbers, notes, packages, prices or anyone else's shoots.
 
 ## Coming next
-- **Phase 4:** tasks board, ideas, reminders.
+- Nothing planned yet. Tell Claude what you'd like next.
 
 ---
 
@@ -73,9 +91,9 @@ You need: a free [Supabase](https://supabase.com) account, and [Node.js](https:/
 1. In Supabase open **SQL Editor → New query**.
 2. Open the file `supabase/migrations/20261207000001_phase1.sql` from this project, copy **all** of it, paste it in, click **Run**. You should see "Success. No rows returned".
 
-Then do the same with `supabase/migrations/20261208000001_phase2.sql` (bills, payments, dashboard), then `supabase/migrations/20261209000001_phase3.sql` (staff pay, leave, salary slips). **Always run the migration files in order, oldest first.**
+Then do the same with `supabase/migrations/20261208000001_phase2.sql` (bills, payments, dashboard), then `supabase/migrations/20261209000001_phase3.sql` (staff pay, leave, salary slips), then `supabase/migrations/20261210000001_phase4.sql` (tasks, edits left, ideas, reminders). **Always run the migration files in order, oldest first.**
 
-**Already live with Phases 1 and 2?** Only run the Phase 3 file (`20261209000001_phase3.sql`) in the SQL Editor. Your data stays.
+**Already live with Phases 1 to 3?** Only run the Phase 4 file (`20261210000001_phase4.sql`) in the SQL Editor. Your data stays. If it says the `pg_cron` extension isn't available, turn it on in **Database → Extensions → pg_cron**, then run the file again.
 
 ### 3. Switch off public sign-up
 **Authentication → Sign In / Providers → Email**: turn **"Allow new users to sign up"** OFF. (Only you add people, from the Team page.)
@@ -150,7 +168,7 @@ Put the local URL and keys that `npx supabase status` prints into `.env.local`, 
 npm run test:roles
 ```
 
-This logs in as Owner, Manager and both Staff and checks 119 rules directly against the database (e.g. staff can't see clients or money, can't mark someone else's shoot; managers can create bills but can't cancel them, delete payments or change bank details; carry-forward numbers are right; staff see only their own pay; managers see no pay; salary maths, leave cuts, advance cuts and approvals work).
+This logs in as Owner, Manager and both Staff and checks 146 rules directly against the database (e.g. staff can't see clients or money, can't mark someone else's shoot; managers can create bills but can't cancel them, delete payments or change bank details; carry-forward numbers are right; staff see only their own pay; managers see no pay; salary maths, leave cuts, advance cuts and approvals work; staff see only their own tasks and can't approve them; edits-left numbers are right; ideas and reminders stay private where they should).
 
 ```bash
 npm run build && npm run start
@@ -160,7 +178,7 @@ npm run build && npm run start
 npm run test:screens
 ```
 
-This clicks through the real app as each role on phone and desktop sizes (99 checks) and saves screenshots in `screenshots/`. It changes sample data, so run `npm run db:reset` before running `test:roles` again.
+This clicks through the real app as each role on phone and desktop sizes (127 checks) and saves screenshots in `screenshots/`. It changes sample data, so run `npm run db:reset` before running `test:roles` again.
 
 ## What's where
 

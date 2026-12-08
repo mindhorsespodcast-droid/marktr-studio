@@ -2,6 +2,7 @@ import Link from "next/link";
 import { requireAdmin } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { rupees } from "@/lib/format";
+import { EDIT_KINDS, editCount } from "@/lib/tasks";
 import { PageHeader } from "@/components/PageHeader";
 import { Pill } from "@/components/StatusBadge";
 import { card, eyebrow, h2 } from "@/components/ui";
@@ -9,6 +10,10 @@ import { PackageForm } from "./PackageForm";
 import { savePackageAction } from "./actions";
 
 export const metadata = { title: "Packages" };
+
+function editsLine(p: { reels_per_month: number; videos_per_month: number; photos_per_month: number; posts_per_month: number }) {
+  return EDIT_KINDS.filter((k) => p[`${k.key}_per_month`] > 0).map((k) => editCount(p[`${k.key}_per_month`], k.key)).join(" · ") + " / month";
+}
 
 export default async function PackagesPage() {
   await requireAdmin();
@@ -30,6 +35,7 @@ export default async function PackagesPage() {
               <p className="text-2xl font-extrabold uppercase tracking-tight">{p.name}</p>
               <p className="mt-1 text-3xl font-extrabold">{rupees(p.price)}<span className="text-sm font-medium text-muted"> / month</span></p>
               {p.deliverables && <p className="mt-4 text-sm text-muted">{p.deliverables}</p>}
+              <p className="mt-3 text-sm">{EDIT_KINDS.some((k) => p[`${k.key}_per_month`] > 0) ? editsLine(p) : <span className="text-muted">No edit counts set</span>}</p>
               <p className="mt-4 border-t border-line pt-4 text-sm">{p.revisions} revisions · {clients} active client{clients === 1 ? "" : "s"}</p>
             </Link>
           );

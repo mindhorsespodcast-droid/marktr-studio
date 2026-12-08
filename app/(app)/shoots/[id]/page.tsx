@@ -4,6 +4,7 @@ import { getMe } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { niceDate, niceStamp, niceTime, rupees, todayIST } from "@/lib/format";
 import { NEXT_STATUS, PAYMENT_LABEL, STATUS_LABEL, SHOOT_STATUSES, type ShootStatus } from "@/lib/status";
+import { TASK_STATUS_LABEL } from "@/lib/tasks";
 import { PageHeader } from "@/components/PageHeader";
 import { Pill, StatusBadge } from "@/components/StatusBadge";
 import { FormError, Notice } from "@/components/FormMessage";
@@ -53,7 +54,7 @@ export default async function ShootPage({ params, searchParams }: PageProps<"/sh
     supabase.from("shoot_reports").select("*, profiles(full_name)").eq("shoot_id", id).order("marked_at", { ascending: false }),
     supabase.from("shoot_expenses").select("*").eq("shoot_id", id).order("created_at"),
     isAdmin ? supabase.from("shoot_status_log").select("*, profiles(full_name)").eq("shoot_id", id).order("id", { ascending: false }) : Promise.resolve({ data: [] }),
-    isAdmin ? supabase.from("tasks").select("id, title, status, deadline, profiles:editor_id(full_name)").eq("shoot_id", id) : Promise.resolve({ data: [] }),
+    isAdmin ? supabase.from("tasks").select("id, title, status, deadline, editor:profiles!tasks_editor_id_fkey(full_name)").eq("shoot_id", id).order("created_at") : Promise.resolve({ data: [] }),
   ]);
   const current = reports?.find((r) => !r.superseded_at);
   const old = reports?.filter((r) => r.superseded_at) ?? [];
@@ -181,21 +182,25 @@ export default async function ShootPage({ params, searchParams }: PageProps<"/sh
         </section>
       )}
 
-      {isAdmin && tasks && tasks.length > 0 && (
+      {isAdmin && (
         <section className={`${card} mt-6 p-5 sm:p-6`}>
-          <h2 className={`${h2} mb-4`}>Editing tasks</h2>
-          <ul className="space-y-2 text-sm">
-            {tasks.map((t) => (
-              <li key={t.id} className="flex flex-wrap justify-between gap-2">
-                <span className="font-semibold">{t.title}</span>
-                <span className="text-muted">
-                  {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
-                  {(t.profiles as any)?.full_name ?? "Editor not assigned yet"} · due {t.deadline ? niceDate(t.deadline, { year: false }) : "—"} · {t.status.replace("_", " ")}
-                </span>
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <h2 className={h2}>Editing tasks</h2>
+            <Link href={`/tasks/new?shoot=${id}${shoot.client_id ? `&client=${shoot.client_id}` : ""}`} className={btnSecondary}>New task</Link>
+          </div>
+          <ul className="divide-y divide-line text-sm">
+            {(tasks ?? []).map((t) => (
+              <li key={t.id}>
+                <Link href={`/tasks/${t.id}`} className="flex min-h-11 flex-wrap items-center justify-between gap-2 py-2 hover:underline">
+                  <span className="font-semibold">{t.title}</span>
+                  <span className="text-muted">
+                    {t.editor?.full_name ?? "Not assigned"} · due {t.deadline ? niceDate(t.deadline, { year: false }) : "—"} · {TASK_STATUS_LABEL[t.status]}
+                  </span>
+                </Link>
               </li>
             ))}
+            {(!tasks || tasks.length === 0) && <li className="py-2 text-muted">No tasks yet. One is created automatically when the shoot is marked as Shot.</li>}
           </ul>
-          <p className="mt-3 text-xs text-muted">Assigning editors and the tasks board arrive in Phase 4.</p>
         </section>
       )}
 

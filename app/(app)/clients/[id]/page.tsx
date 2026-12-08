@@ -4,6 +4,7 @@ import { requireAdmin } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { niceDate, niceTime, rupees, todayIST } from "@/lib/format";
 import { PAYMENT_LABEL, type ShootStatus } from "@/lib/status";
+import { EDIT_KINDS, TASK_STATUS_LABEL, editCount, type EditRow } from "@/lib/tasks";
 import { PageHeader } from "@/components/PageHeader";
 import { PaymentBadge } from "@/components/PaymentBadge";
 import type { PaymentState } from "@/lib/money";
@@ -21,14 +22,18 @@ export default async function ClientPage({ params }: PageProps<"/clients/[id]">)
   const { id } = await params;
   const today = todayIST();
   const supabase = await createClient();
-  const [{ data: c }, { data: history }, { data: shoots }, { data: packages }, { data: summary }, { data: bills }] = await Promise.all([
+  const [{ data: c }, { data: history }, { data: shoots }, { data: packages }, { data: summary }, { data: bills }, { data: editRows }, { data: tasks }] = await Promise.all([
     supabase.from("clients").select("*").eq("id", id).maybeSingle(),
     supabase.from("client_packages").select("id, start_date, end_date, monthly_price, notes, packages(name, price, shoots_per_month, deliverables)").eq("client_id", id).order("start_date", { ascending: false }),
     supabase.from("shoots").select("id, shoot_date, start_time, end_time, title, status, payment_status").eq("client_id", id).order("shoot_date", { ascending: false }),
     supabase.from("packages").select("id, name, shoots_per_month").eq("is_active", true).order("price"),
     supabase.rpc("client_month_summary", { p_month: `${today.slice(0, 7)}-01` }),
     supabase.from("invoice_summary").select("id, invoice_no, issue_date, total, balance, payment_state").eq("client_id", id).order("issue_date", { ascending: false }),
+    supabase.rpc("client_edit_summary", { p_month: `${today.slice(0, 7)}-01` }),
+    supabase.from("tasks").select("id, title, status, deadline, done_on, delivered_reels, delivered_videos, delivered_photos, delivered_posts").eq("client_id", id)
+      .order("updated_at", { ascending: false }).limit(10),
   ]);
+  const edits = ((editRows ?? []) as EditRow[]).filter((r) => r.client_id === id);
   const month = summary?.find((r) => r.client_id === id);
   if (!c) notFound();
   // Owner only: who handles this client and their monthly pay for it (RLS returns nothing for others)
@@ -99,6 +104,46 @@ export default async function ClientPage({ params }: PageProps<"/clients/[id]">)
           <ChangePackageForm action={changePackageAction.bind(null, c.id)} packages={packages ?? []} today={today} hasCurrent={Boolean(pkg)} />
         </section>
       </div>
+
+      <section className={`${card} mt-6 p-5 sm:p-6`}>
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <h2 className={h2}>Edits this month</h2>
+          <Link href={`/tasks/new?client=${c.id}`} className={btnSecondary}>New task</Link>
+        </div>
+        {edits.length > 0 ? (
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[420px]">
+              <thead className="border-b border-line"><tr><th className={th}>Type</th><th className={`${th} text-right`}>In package</th><th className={`${th} text-right`}>Carried</th><th className={`${th} text-right`}>Delivered</th><th className={`${th} text-right`}>Left</th></tr></thead>
+              <tbody className="divide-y divide-line">
+                {EDIT_KINDS.map((k) => edits.find((e) => e.kind === k.key)).filter(Boolean).map((e) => (
+                  <tr key={e!.kind}>
+                    <td className={`${td} font-semibold`}>{EDIT_KINDS.find((k) => k.key === e!.kind)!.label}</td>
+                    <td className={`${td} text-right`}>{e!.included}</td>
+                    <td className={`${td} text-right`}>{e!.carried_in || <span className="text-muted">—</span>}</td>
+                    <td className={`${td} text-right`}>{e!.delivered}</td>
+                    <td className={`${td} text-right text-lg font-extrabold ${e!.remaining ? "text-pending" : "text-shot"}`}>{e!.remaining}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : <p className="text-sm text-muted">No edits in this client&apos;s package. Add edit counts on the Packages page.</p>}
+        <h3 className={`${eyebrow} mb-2 mt-6`}>Recent tasks</h3>
+        <ul className="divide-y divide-line">
+          {(tasks ?? []).map((t) => {
+            const got = EDIT_KINDS.filter((k) => t[`delivered_${k.key}`] > 0).map((k) => editCount(t[`delivered_${k.key}`], k.key)).join(", ");
+            return (
+              <li key={t.id}>
+                <Link href={`/tasks/${t.id}`} className="flex min-h-11 flex-wrap items-center justify-between gap-2 py-3 text-sm hover:underline">
+                  <span className="font-semibold">{t.title}</span>
+                  <span className="text-muted">{TASK_STATUS_LABEL[t.status]}{t.done_on ? ` · ${niceDate(t.done_on, { weekday: false })}` : t.deadline ? ` · due ${niceDate(t.deadline, { weekday: false })}` : ""}{got ? ` · ${got}` : ""}</span>
+                </Link>
+              </li>
+            );
+          })}
+          {(!tasks || tasks.length === 0) && <li className="py-2 text-sm text-muted">No tasks yet.</li>}
+        </ul>
+      </section>
 
       <section className="mt-6">
         <h2 className={`${h2} mb-4`}>Shoot history</h2>

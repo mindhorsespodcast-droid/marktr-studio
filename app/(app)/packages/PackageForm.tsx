@@ -3,10 +3,12 @@ import { useFormAction } from "@/components/useFormAction";
 import { useEffect, useRef } from "react";
 import type { FormState } from "@/lib/forms";
 import { input, label } from "@/components/ui";
+import { EDIT_KINDS } from "@/lib/tasks";
 import { FormError, Notice } from "@/components/FormMessage";
 import { SubmitButton } from "@/components/SubmitButton";
 
-type Pkg = { name: string; price: number; shoots_per_month: number; deliverables: string | null; revisions: number; is_active: boolean };
+type Pkg = { name: string; price: number; shoots_per_month: number; deliverables: string | null; revisions: number; is_active: boolean;
+  reels_per_month: number; videos_per_month: number; photos_per_month: number; posts_per_month: number };
 
 export function PackageForm({ action, pkg }: { action: (p: FormState, fd: FormData) => Promise<FormState>; pkg?: Pkg }) {
   const { state, onSubmit, pending } = useFormAction(action, {} as FormState);
@@ -30,6 +32,17 @@ export function PackageForm({ action, pkg }: { action: (p: FormState, fd: FormDa
         <label htmlFor="revisions" className={label}>Revisions included</label>
         <input id="revisions" name="revisions" type="number" min={0} defaultValue={pkg?.revisions ?? 2} className={input} />
       </div>
+      <fieldset className="sm:col-span-2">
+        <legend className={label}>Edits included each month (used to count edits left)</legend>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          {EDIT_KINDS.map((k) => (
+            <div key={k.key} className="min-w-0">
+              <label htmlFor={`${k.key}_per_month`} className="mb-1 block text-xs text-muted">{k.label}</label>
+              <input id={`${k.key}_per_month`} name={`${k.key}_per_month`} type="number" min={0} defaultValue={pkg?.[`${k.key}_per_month`] ?? 0} className={input} />
+            </div>
+          ))}
+        </div>
+      </fieldset>
       <div className="sm:col-span-2">
         <label htmlFor="deliverables" className={label}>Deliverables</label>
         <textarea id="deliverables" name="deliverables" rows={3} defaultValue={pkg?.deliverables ?? ""} placeholder="8 reels, 20 edited photos" className={input} />

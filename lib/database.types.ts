@@ -189,6 +189,56 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"ideas": {
+                  Row: {
+                    "added_by": string | null,"client_id": string | null,"created_at": string,"details": string | null,"format": string,"id": string,"is_sample": boolean,"reference_link": string | null,"shoot_id": string | null,"status": string,"task_id": string | null,"title": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "added_by"?: string | null,"client_id"?: string | null,"created_at"?: string,"details"?: string | null,"format"?: string,"id"?: string,"is_sample"?: boolean,"reference_link"?: string | null,"shoot_id"?: string | null,"status"?: string,"task_id"?: string | null,"title": string
+                  }
+                  Update: {
+                    "added_by"?: string | null,"client_id"?: string | null,"created_at"?: string,"details"?: string | null,"format"?: string,"id"?: string,"is_sample"?: boolean,"reference_link"?: string | null,"shoot_id"?: string | null,"status"?: string,"task_id"?: string | null,"title"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "ideas_added_by_fkey"
+      columns: ["added_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "ideas_client_id_fkey"
+      columns: ["client_id"]
+isOneToOne: false
+      referencedRelation: "clients"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "ideas_shoot_id_fkey"
+      columns: ["shoot_id"]
+isOneToOne: false
+      referencedRelation: "my_shoots"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "ideas_shoot_id_fkey"
+      columns: ["shoot_id"]
+isOneToOne: false
+      referencedRelation: "shoots"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "ideas_task_id_fkey"
+      columns: ["task_id"]
+isOneToOne: false
+      referencedRelation: "my_tasks"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "ideas_task_id_fkey"
+      columns: ["task_id"]
+isOneToOne: false
+      referencedRelation: "tasks"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"invoice_items": {
                   Row: {
                     "amount": number | null,"description": string,"id": string,"invoice_id": string,"position": number,"quantity": number,"rate": number,"sac": string | null
@@ -351,14 +401,14 @@ isOneToOne: false
                   ]
                 },"packages": {
                   Row: {
-                    "created_at": string,"deliverables": string | null,"id": string,"is_active": boolean,"is_sample": boolean,"name": string,"price": number,"revisions": number,"shoots_per_month": number
+                    "created_at": string,"deliverables": string | null,"id": string,"is_active": boolean,"is_sample": boolean,"name": string,"photos_per_month": number,"posts_per_month": number,"price": number,"reels_per_month": number,"revisions": number,"shoots_per_month": number,"videos_per_month": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"deliverables"?: string | null,"id"?: string,"is_active"?: boolean,"is_sample"?: boolean,"name": string,"price"?: number,"revisions"?: number,"shoots_per_month"?: number
+                    "created_at"?: string,"deliverables"?: string | null,"id"?: string,"is_active"?: boolean,"is_sample"?: boolean,"name": string,"photos_per_month"?: number,"posts_per_month"?: number,"price"?: number,"reels_per_month"?: number,"revisions"?: number,"shoots_per_month"?: number,"videos_per_month"?: number
                   }
                   Update: {
-                    "created_at"?: string,"deliverables"?: string | null,"id"?: string,"is_active"?: boolean,"is_sample"?: boolean,"name"?: string,"price"?: number,"revisions"?: number,"shoots_per_month"?: number
+                    "created_at"?: string,"deliverables"?: string | null,"id"?: string,"is_active"?: boolean,"is_sample"?: boolean,"name"?: string,"photos_per_month"?: number,"posts_per_month"?: number,"price"?: number,"reels_per_month"?: number,"revisions"?: number,"shoots_per_month"?: number,"videos_per_month"?: number
                   }
                   Relationships: [
                     
@@ -408,6 +458,32 @@ isOneToOne: false
                   }
                   Relationships: [
                     
+                  ]
+                },"reminders": {
+                  Row: {
+                    "created_at": string,"created_by": string,"for_user": string,"id": string,"is_sample": boolean,"link": string | null,"message": string,"remind_at": string,"repeat": string,"sent_at": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"created_by"?: string,"for_user"?: string,"id"?: string,"is_sample"?: boolean,"link"?: string | null,"message": string,"remind_at": string,"repeat"?: string,"sent_at"?: string | null
+                  }
+                  Update: {
+                    "created_at"?: string,"created_by"?: string,"for_user"?: string,"id"?: string,"is_sample"?: boolean,"link"?: string | null,"message"?: string,"remind_at"?: string,"repeat"?: string,"sent_at"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "reminders_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "reminders_for_user_fkey"
+      columns: ["for_user"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
                   ]
                 },"salary_slips": {
                   Row: {
@@ -697,16 +773,80 @@ isOneToOne: true
       referencedColumns: ["id"]
     }
                   ]
-                },"tasks": {
+                },"task_comments": {
                   Row: {
-                    "client_id": string | null,"created_at": string,"created_by": string | null,"deadline": string | null,"editor_id": string | null,"id": string,"is_sample": boolean,"links": string | null,"revision_count": number,"shoot_id": string | null,"status": Database["public"]['Enums']["task_status"],"title": string
+                    "author_id": string,"body": string,"created_at": string,"id": string,"task_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "client_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"deadline"?: string | null,"editor_id"?: string | null,"id"?: string,"is_sample"?: boolean,"links"?: string | null,"revision_count"?: number,"shoot_id"?: string | null,"status"?: Database["public"]['Enums']["task_status"],"title": string
+                    "author_id"?: string,"body": string,"created_at"?: string,"id"?: string,"task_id": string
                   }
                   Update: {
-                    "client_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"deadline"?: string | null,"editor_id"?: string | null,"id"?: string,"is_sample"?: boolean,"links"?: string | null,"revision_count"?: number,"shoot_id"?: string | null,"status"?: Database["public"]['Enums']["task_status"],"title"?: string
+                    "author_id"?: string,"body"?: string,"created_at"?: string,"id"?: string,"task_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "task_comments_author_id_fkey"
+      columns: ["author_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "task_comments_task_id_fkey"
+      columns: ["task_id"]
+isOneToOne: false
+      referencedRelation: "my_tasks"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "task_comments_task_id_fkey"
+      columns: ["task_id"]
+isOneToOne: false
+      referencedRelation: "tasks"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"task_log": {
+                  Row: {
+                    "changed_at": string,"changed_by": string | null,"from_status": Database["public"]['Enums']["task_status"] | null,"id": number,"note": string | null,"task_id": string,"to_status": Database["public"]['Enums']["task_status"]
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "changed_at"?: string,"changed_by"?: string | null,"from_status"?: Database["public"]['Enums']["task_status"] | null,"id"?: never,"note"?: string | null,"task_id": string,"to_status": Database["public"]['Enums']["task_status"]
+                  }
+                  Update: {
+                    "changed_at"?: string,"changed_by"?: string | null,"from_status"?: Database["public"]['Enums']["task_status"] | null,"id"?: never,"note"?: string | null,"task_id"?: string,"to_status"?: Database["public"]['Enums']["task_status"]
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "task_log_changed_by_fkey"
+      columns: ["changed_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "task_log_task_id_fkey"
+      columns: ["task_id"]
+isOneToOne: false
+      referencedRelation: "my_tasks"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "task_log_task_id_fkey"
+      columns: ["task_id"]
+isOneToOne: false
+      referencedRelation: "tasks"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"tasks": {
+                  Row: {
+                    "client_id": string | null,"created_at": string,"created_by": string | null,"deadline": string | null,"delivered_photos": number,"delivered_posts": number,"delivered_reels": number,"delivered_videos": number,"description": string | null,"done_by": string | null,"done_on": string | null,"editor_id": string | null,"final_link": string | null,"id": string,"is_sample": boolean,"links": string | null,"priority": string,"revision_count": number,"shoot_id": string | null,"status": Database["public"]['Enums']["task_status"],"task_type": string,"title": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "client_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"deadline"?: string | null,"delivered_photos"?: number,"delivered_posts"?: number,"delivered_reels"?: number,"delivered_videos"?: number,"description"?: string | null,"done_by"?: string | null,"done_on"?: string | null,"editor_id"?: string | null,"final_link"?: string | null,"id"?: string,"is_sample"?: boolean,"links"?: string | null,"priority"?: string,"revision_count"?: number,"shoot_id"?: string | null,"status"?: Database["public"]['Enums']["task_status"],"task_type"?: string,"title": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "client_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"deadline"?: string | null,"delivered_photos"?: number,"delivered_posts"?: number,"delivered_reels"?: number,"delivered_videos"?: number,"description"?: string | null,"done_by"?: string | null,"done_on"?: string | null,"editor_id"?: string | null,"final_link"?: string | null,"id"?: string,"is_sample"?: boolean,"links"?: string | null,"priority"?: string,"revision_count"?: number,"shoot_id"?: string | null,"status"?: Database["public"]['Enums']["task_status"],"task_type"?: string,"title"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -718,6 +858,12 @@ isOneToOne: false
     },{
       foreignKeyName: "tasks_created_by_fkey"
       columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "tasks_done_by_fkey"
+      columns: ["done_by"]
 isOneToOne: false
       referencedRelation: "profiles"
       referencedColumns: ["id"]
@@ -744,7 +890,51 @@ isOneToOne: false
                 }
           }
           Views: {
-            "invoice_summary": {
+            "ideas_view": {
+                  Row: {
+                    "added_by": string | null,"added_by_name": string | null,"client_id": string | null,"client_name": string | null,"created_at": string,"details": string | null,"format": string,"id": string,"is_sample": boolean,"reference_link": string | null,"shoot_id": string | null,"status": string,"task_id": string | null,"title": string
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    {
+      foreignKeyName: "ideas_added_by_fkey"
+      columns: ["added_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "ideas_client_id_fkey"
+      columns: ["client_id"]
+isOneToOne: false
+      referencedRelation: "clients"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "ideas_shoot_id_fkey"
+      columns: ["shoot_id"]
+isOneToOne: false
+      referencedRelation: "my_shoots"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "ideas_shoot_id_fkey"
+      columns: ["shoot_id"]
+isOneToOne: false
+      referencedRelation: "shoots"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "ideas_task_id_fkey"
+      columns: ["task_id"]
+isOneToOne: false
+      referencedRelation: "my_tasks"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "ideas_task_id_fkey"
+      columns: ["task_id"]
+isOneToOne: false
+      referencedRelation: "tasks"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"invoice_summary": {
                   Row: {
                     "balance": number | null,"bill_month": string | null,"cancelled_at": string | null,"cancelled_by": string | null,"client_id": string,"client_name": string,"client_phone": string | null,"contact_person": string | null,"created_at": string,"created_by": string | null,"discount": number,"due_date": string,"financial_year": string,"id": string,"invoice_no": string,"is_sample": boolean,"issue_date": string,"notes": string | null,"paid": number | null,"payment_state": string | null,"seq": number,"status": Database["public"]['Enums']["invoice_status"],"subtotal": number,"tax_amount": number,"tax_rate": number,"tax_type": string,"total": number,"updated_at": string,"whatsapp": string | null
                   }
@@ -772,16 +962,45 @@ isOneToOne: false
                   ]
                 },"my_shoots": {
                   Row: {
-                    "brief": string | null,"client_name": string,"end_time": string,"equipment": string | null,"id": string,"location": string | null,"onsite_contact": string | null,"shoot_date": string,"start_time": string,"status": Database["public"]['Enums']["shoot_status"],"team": string | null,"title": string | null
+                    "brief": string | null,"client_id": string,"client_name": string,"end_time": string,"equipment": string | null,"id": string,"location": string | null,"onsite_contact": string | null,"shoot_date": string,"start_time": string,"status": Database["public"]['Enums']["shoot_status"],"team": string | null,"title": string | null
                   }
                   ComputedFields: never
                   Relationships: [
-                    
+                    {
+      foreignKeyName: "shoots_client_id_fkey"
+      columns: ["client_id"]
+isOneToOne: false
+      referencedRelation: "clients"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"my_tasks": {
+                  Row: {
+                    "client_name": string | null,"created_at": string,"deadline": string | null,"description": string | null,"done_on": string | null,"final_link": string | null,"id": string,"links": string | null,"priority": string,"revision_count": number,"shoot_id": string | null,"status": Database["public"]['Enums']["task_status"],"task_type": string,"title": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    {
+      foreignKeyName: "tasks_shoot_id_fkey"
+      columns: ["shoot_id"]
+isOneToOne: false
+      referencedRelation: "my_shoots"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "tasks_shoot_id_fkey"
+      columns: ["shoot_id"]
+isOneToOne: false
+      referencedRelation: "shoots"
+      referencedColumns: ["id"]
+    }
                   ]
                 }
           }
           Functions: {
-            "booking_conflicts":
+            "add_task_comment":
+{ Args: { "p_body": string,"p_task": string }; Returns: undefined
+                           },
+"booking_conflicts":
 { Args: { "p_date": string,"p_end": string,"p_equipment_ids": (string)[],"p_ignore_shoot"?: string,"p_staff_ids": (string)[],"p_start": string }; Returns: {
               "client": string,"end_time": string,"kind": string,"name": string,"shoot_id": string,"start_time": string
             }[]
@@ -789,10 +1008,18 @@ isOneToOne: false
 "claim_overtime":
 { Args: { "p_hours": number,"p_reason": string,"p_shoot_id"?: string,"p_work_date": string }; Returns: string
                            },
+"client_edit_summary":
+{ Args: { "p_month": string }; Returns: {
+              "carried_in": number,"client_id": string,"delivered": number,"included": number,"kind": string,"remaining": number
+            }[]
+                           },
 "client_month_summary":
 { Args: { "p_month": string }; Returns: {
               "booked_pending": number,"carried_in": number,"client_id": string,"client_name": string,"done": number,"missed_shoots": string,"next_shoot": string,"overdue": number,"package_ends": string,"package_name": string,"package_shoots": number,"payment_due": number,"remaining": number
             }[]
+                           },
+"complete_task":
+{ Args: { "p_final_link"?: string,"p_photos"?: number,"p_posts"?: number,"p_reels"?: number,"p_task": string,"p_videos"?: number }; Returns: undefined
                            },
 "decide_item":
 { Args: { "p_amount"?: number,"p_approve": boolean,"p_id": string,"p_kind": string }; Returns: undefined
@@ -808,6 +1035,9 @@ isOneToOne: false
 "mark_as_shot":
 { Args: { "p_actual_end": string,"p_actual_start": string,"p_cash_collected"?: number,"p_content_ideas"?: string,"p_expenses"?: Json,"p_footage_link": string,"p_issues"?: string,"p_shoot_id": string,"p_what_was_shot": string }; Returns: undefined
                            },
+"move_task":
+{ Args: { "p_note"?: string,"p_status": Database["public"]['Enums']["task_status"],"p_task": string }; Returns: undefined
+                           },
 "reopen_salary":
 { Args: { "p_slip": string }; Returns: undefined
                            },
@@ -822,8 +1052,14 @@ isOneToOne: false
 "save_invoice":
 { Args: { "p_bill_month"?: string,"p_client_id": string,"p_discount"?: number,"p_due_date": string,"p_id": string,"p_issue_date": string,"p_items": Json,"p_notes"?: string }; Returns: string
                            },
+"send_back_task":
+{ Args: { "p_note": string,"p_task": string }; Returns: number
+                           },
 "set_salary_paid":
 { Args: { "p_mode"?: Database["public"]['Enums']["payment_mode"],"p_paid": boolean,"p_paid_on"?: string,"p_ref"?: string,"p_slip": string }; Returns: undefined
+                           },
+"set_task_link":
+{ Args: { "p_final_link": string,"p_task": string }; Returns: undefined
                            }
           }
           Enums: {

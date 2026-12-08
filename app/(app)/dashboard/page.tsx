@@ -2,6 +2,7 @@ import Link from "next/link";
 import { requireAdmin } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { addDays, niceDate, rupees, todayIST } from "@/lib/format";
+import { editsByClient, editsLeftList, editsLeftText, taskOverdue, type EditRow } from "@/lib/tasks";
 import { PageHeader } from "@/components/PageHeader";
 import { btnPrimary, btnSecondary, card, eyebrow, h2, td, th } from "@/components/ui";
 
@@ -27,12 +28,17 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
   const mb = monthBounds(m);
 
   const supabase = await createClient();
-  const [{ data: rows }, { data: monthShoots }, { data: overdueShoots }, { data: bills }] = await Promise.all([
+  const [{ data: rows }, { data: monthShoots }, { data: overdueShoots }, { data: bills }, { data: editRows }, { data: openTasks }] = await Promise.all([
     supabase.rpc("client_month_summary", { p_month: mb.from }),
     supabase.from("shoots").select("id, status").gte("shoot_date", mb.from).lte("shoot_date", mb.to).neq("status", "cancelled"),
     supabase.from("shoots").select("id, shoot_date, title, clients(business_name)").eq("status", "pending").lt("shoot_date", today).order("shoot_date"),
     supabase.from("invoice_summary").select("id, invoice_no, client_name, balance, due_date, payment_state").in("payment_state", ["unpaid", "part_paid", "overdue"]),
+    supabase.rpc("client_edit_summary", { p_month: mb.from }),
+    supabase.from("tasks").select("id, title, status, deadline, clients(business_name)").neq("status", "done").not("deadline", "is", null).lte("deadline", addDays(today, 1)).order("deadline"),
   ]);
+  const edits = editsByClient(editRows as EditRow[] | null);
+  const lateTasks = (openTasks ?? []).filter((t) => taskOverdue(t, today));
+  const dueTasks = (openTasks ?? []).filter((t) => !taskOverdue(t, today));
   const clients = rows ?? [];
 
   const total = monthShoots?.length ?? 0;
@@ -50,6 +56,9 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
   for (const b of overdueBills) {
     alerts.push({ tone: "red", href: `/invoices/${b.id}`, text: <><b>{b.client_name}</b>: bill {b.invoice_no} overdue since {niceDate(b.due_date, { year: false })}, {rupees(b.balance)} due.</> });
   }
+  for (const t of lateTasks) {
+    alerts.push({ tone: "red", href: `/tasks/${t.id}`, text: <>Task <b>{t.title}</b>{t.clients?.business_name ? ` (${t.clients.business_name})` : ""} was due {niceDate(t.deadline!, { year: false })}.</> });
+  }
   if (isCurrent) {
     const daysLeft = mb.days - Number(today.slice(8));
     for (const c of clients) {
@@ -58,6 +67,13 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
         alerts.push({ tone: "yellow", href: `/clients/${c.client_id}`, text: <>Month ends in {daysLeft} day{daysLeft === 1 ? "" : "s"}: <b>{c.client_name}</b> has {c.remaining} shoot{c.remaining === 1 ? "" : "s"} left ({c.booked_pending} booked){c.missed_shoots === "expire" ? " and unused shoots will expire" : ""}.</> });
       } else if (notBooked > 0) {
         alerts.push({ tone: "yellow", href: `/shoots/new?client=${c.client_id}`, text: <><b>{c.client_name}</b>: {notBooked} remaining shoot{notBooked === 1 ? " is" : "s are"} not booked yet.</> });
+      }
+    }
+    if (daysLeft <= 7) {
+      for (const [clientId, er] of edits) {
+        const left = editsLeftText(er);
+        const name = clients.find((c) => c.client_id === clientId)?.client_name;
+        if (left && name) alerts.push({ tone: "yellow", href: `/clients/${clientId}`, text: <>Month ends in {daysLeft} day{daysLeft === 1 ? "" : "s"}: <b>{name}</b> still has edits to deliver ({left}).</> });
       }
     }
   }
@@ -92,12 +108,13 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
           <Link href={`/dashboard?m=${mb.next}`} className={btnSecondary} aria-label="Next month">→</Link>
         </>} />
 
-      <div className="mb-8 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-5">
+      <div className="mb-8 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 xl:grid-cols-6">
         {stat("Shoots this month", total, undefined, `/calendar?m=${m}`)}
         {stat("Completed", completed, completed ? "text-shot" : "")}
         {stat("Remaining", remaining, remaining ? "text-pending" : "")}
         {stat("Overdue", overdueShoots?.length ?? 0, overdueShoots?.length ? "text-overdue" : "", "/shoots?view=overdue")}
-        <div className="col-span-2 lg:col-span-1">{stat("Payments pending", rupees(pendingMoney), overdueBills.length ? "text-overdue" : pendingMoney ? "text-pending" : "", "/invoices?show=due")}</div>
+        {stat("Tasks due / late", <>{dueTasks.length}<span className="text-muted"> / </span><span className={lateTasks.length ? "text-overdue" : ""}>{lateTasks.length}</span></>, undefined, "/tasks")}
+        {stat("Payments pending", rupees(pendingMoney), overdueBills.length ? "text-overdue" : pendingMoney ? "text-pending" : "", "/invoices?show=due")}
       </div>
 
       <div className="grid gap-6 xl:grid-cols-3">
@@ -113,6 +130,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
                     <p className={`text-2xl font-extrabold ${c.remaining ? "text-pending" : "text-shot"}`}>{c.remaining}<span className="ml-1 text-xs font-semibold text-muted">left</span></p>
                   </div>
                   <p className="text-sm text-muted">{c.package_name ?? "No package"} · {c.done} of {c.package_shoots + c.carried_in} done{c.carried_in ? ` (incl. ${c.carried_in} carried)` : ""}</p>
+                  <p className="mt-1 text-sm text-muted">Edits left: {editsLeftText(edits.get(c.client_id)) || "none"}</p>
                   <p className="mt-2 text-sm">Next: {c.next_shoot ? niceDate(c.next_shoot, { year: false }) : <span className="text-muted">not booked</span>}{Number(c.payment_due) > 0 && <> · <span className="text-pending">{rupees(c.payment_due)} due</span></>}</p>
                 </Link>
               </li>
@@ -124,7 +142,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
               <thead className="border-b border-line">
                 <tr>
                   <th className={th}>Client</th><th className={`${th} text-right`}>In package</th><th className={`${th} text-right`}>Done</th>
-                  <th className={`${th} text-right`}>Remaining</th><th className={th}>Next shoot</th><th className={`${th} text-right`}>Payment due</th>
+                  <th className={`${th} text-right`}>Remaining</th><th className={th}>Edits left</th><th className={th}>Next shoot</th><th className={`${th} text-right`}>Payment due</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-line">
@@ -134,6 +152,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
                     <td className={`${td} text-right`}>{c.package_shoots}{c.carried_in ? <span className="block text-xs text-muted">+{c.carried_in} carried</span> : null}</td>
                     <td className={`${td} text-right`}>{c.done}</td>
                     <td className={`${td} text-right text-lg font-extrabold ${c.remaining ? "text-pending" : "text-shot"}`}>{c.remaining}</td>
+                    <td className={`${td} text-sm`}>{editsLeftList(edits.get(c.client_id)).map((x) => <span key={x} className="block whitespace-nowrap">{x}</span>)}{editsLeftList(edits.get(c.client_id)).length === 0 && <span className="text-muted">—</span>}</td>
                     <td className={td}>{c.next_shoot ? niceDate(c.next_shoot, { year: false }) : <span className="text-muted">Not booked</span>}{c.overdue ? <span className="block text-xs text-overdue">{c.overdue} overdue</span> : null}</td>
                     <td className={`${td} text-right`}>{Number(c.payment_due) > 0 ? rupees(c.payment_due) : <span className="text-muted">—</span>}</td>
                   </tr>
@@ -142,7 +161,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
             </table>
           </div>
           {clients.length === 0 && <p className={`${card} p-6 text-sm text-muted`}>No clients with a package this month. <Link href="/clients/new" className="text-white underline">Add a client</Link>.</p>}
-          <p className="mt-3 text-xs text-muted">Remaining = package shoots + carried forward − shoots marked Shot. Missed shoots carry forward or expire per client setting.</p>
+          <p className="mt-3 text-xs text-muted">Remaining = package shoots + carried forward − shoots marked Shot. Missed shoots carry forward or expire per client setting. Edits left work the same way, counted from tasks approved as Done.</p>
         </section>
 
         <section>

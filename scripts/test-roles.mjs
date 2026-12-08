@@ -426,6 +426,94 @@ let raviToday;
     !ro && (unl?.length ?? 0) === 0 && Number(back.payable) === Number(rp.payable) && line(back.calc, "advance")[0]?.outstanding === 4000, ro?.message ?? JSON.stringify(back?.calc?.lines));
 }
 
+// ---------- Phase 4: tasks, edits left, ideas, reminders ----------
+{
+  const { data: raviMe } = await ravi.auth.getUser();
+  const raviId = raviMe.user.id;
+  const taskId = async (title) => (await owner.from("tasks").select("id").eq("title", title).single()).data?.id;
+  const festive = await taskId("SAMPLE Edit: Festive offer reel");
+  const glowTask = await taskId("SAMPLE Glow Skin - before/after carousel");
+  const posts = await taskId("SAMPLE Chai Point - Instagram posts for the week");
+
+  // Staff see only their own tasks
+  const { data: mine } = await ravi.from("my_tasks").select("id, title").ilike("title", "SAMPLE%");
+  const { data: hisIds } = await owner.from("tasks").select("id").eq("editor_id", raviId).ilike("title", "SAMPLE%");
+  check("Phase 4: Ravi sees only his own 2 sample tasks", mine?.length === 2 && hisIds?.length === 2 && mine.every((t) => hisIds.some((h) => h.id === t.id)), JSON.stringify(mine?.map((t) => t.title)));
+  const { data: direct } = await ravi.from("tasks").select("id").eq("id", festive);
+  check("Phase 4: Ravi can't read Neha's task from the tasks table", (direct?.length ?? 0) === 0);
+  const { data: cm } = await ravi.from("task_comments").select("id").eq("task_id", festive);
+  check("Phase 4: Ravi can't read comments on Neha's task", (cm?.length ?? 0) === 0);
+  const { data: nehaCm } = await neha.from("task_comments").select("id").eq("task_id", festive);
+  check("Phase 4: Neha reads comments on her own task", (nehaCm?.length ?? 0) === 1);
+
+  // Staff moves own task; can't finish or send back
+  const { error: mv1 } = await ravi.rpc("move_task", { p_task: posts, p_status: "in_progress" });
+  const { error: mv2 } = await ravi.rpc("move_task", { p_task: posts, p_status: "in_review", p_note: "Scheduled, please check" });
+  const { data: st } = await owner.from("tasks").select("status").eq("id", posts).single();
+  check("Phase 4: Ravi moves his task to In progress, then In review", !mv1 && !mv2 && st?.status === "in_review", mv1?.message ?? mv2?.message);
+  const { data: ownerNote } = await owner.from("notifications").select("message").ilike("message", "%sent \"SAMPLE Chai Point - Instagram posts%for review%");
+  check("Phase 4: owner is told the task is ready for review", (ownerNote?.length ?? 0) >= 1);
+  const { error: mvOther } = await ravi.rpc("move_task", { p_task: festive, p_status: "in_progress" });
+  check("Phase 4: Ravi can't move Neha's task", Boolean(mvOther));
+  const { error: mvDone } = await ravi.rpc("move_task", { p_task: posts, p_status: "done" });
+  check("Phase 4: staff can't mark a task Done", Boolean(mvDone));
+  const { error: cmpl } = await ravi.rpc("complete_task", { p_task: posts, p_reels: 0, p_videos: 0, p_photos: 0, p_posts: 3, p_final_link: null });
+  check("Phase 4: staff can't approve a task as Done", Boolean(cmpl));
+  const { error: sb } = await ravi.rpc("send_back_task", { p_task: posts, p_note: "nope" });
+  check("Phase 4: staff can't send a task back", Boolean(sb));
+  const { error: cOther } = await ravi.rpc("add_task_comment", { p_task: festive, p_body: "hi" });
+  check("Phase 4: Ravi can't comment on Neha's task", Boolean(cOther));
+  const { error: cOwn } = await ravi.rpc("add_task_comment", { p_task: posts, p_body: "SAMPLE posted all 3" });
+  check("Phase 4: Ravi comments on his own task", !cOwn, cOwn?.message);
+
+  // Edits left
+  const summary = async (sbc) => (await sbc.rpc("client_edit_summary", { p_month: `${today.slice(0, 7)}-01` })).data ?? [];
+  const chaiId = (await owner.from("clients").select("id").eq("business_name", "SAMPLE Chai Point Cafe").single()).data.id;
+  const reels = (rows) => rows.find((r) => r.client_id === chaiId && r.kind === "reels");
+  const before = reels(await summary(owner));
+  check("Phase 4: Chai Point reels this month = 8 + 2 carried − 3 delivered = 7 left",
+    before?.included === 8 && before?.carried_in === 2 && before?.delivered === 3 && before?.remaining === 7, JSON.stringify(before));
+  const { error: done } = await owner.rpc("complete_task", { p_task: festive, p_reels: 2, p_videos: 0, p_photos: 0, p_posts: 0, p_final_link: "https://drive.google.com/sample-final-festive" });
+  const after = reels(await summary(manager));
+  check("Phase 4: approving 2 reels as Done leaves 5", !done && after?.delivered === 5 && after?.remaining === 5, done?.message ?? JSON.stringify(after));
+  const { data: nehaNote } = await neha.from("notifications").select("message").ilike("message", "%Festive offer reel%");
+  check("Phase 4: Neha is told her task was approved", (nehaNote?.length ?? 0) >= 1);
+  check("Phase 4: staff can't see the edits summary", (await summary(ravi)).length === 0);
+  const { error: reopen } = await owner.rpc("move_task", { p_task: festive, p_status: "in_review" });
+  const back = reels(await summary(owner));
+  check("Phase 4: reopening a Done task gives the edits back", !reopen && back?.remaining === 7, reopen?.message ?? JSON.stringify(back));
+  const { data: r1 } = await owner.rpc("send_back_task", { p_task: glowTask, p_note: "SAMPLE Make the logo smaller" });
+  const { data: g } = await owner.from("tasks").select("revision_count").eq("id", glowTask).single();
+  check("Phase 4: Send back counts a revision", g?.revision_count === 4, JSON.stringify({ r1, g }));
+
+  // Ideas
+  const { data: ideas } = await ravi.from("ideas_view").select("id, title, status, added_by").ilike("title", "SAMPLE%");
+  check("Phase 4: staff see the whole ideas bank (5)", ideas?.length === 5, String(ideas?.length));
+  const { data: added, error: addErr } = await ravi.from("ideas").insert({ title: "SAMPLE test idea", format: "reel", status: "approved", client_id: chaiId }).select("id, status, added_by").single();
+  check("Phase 4: staff idea is saved as New (can't self-approve)", !addErr && added?.status === "new" && added?.added_by === raviId, addErr?.message ?? JSON.stringify(added));
+  const { error: upErr } = await ravi.from("ideas").update({ status: "approved" }).eq("id", added?.id);
+  check("Phase 4: staff can't change an idea's status", Boolean(upErr));
+  const nehaIdea = ideas?.find((i) => i.added_by !== raviId && i.status === "new");
+  const { count: delOther } = await ravi.from("ideas").delete({ count: "exact" }).eq("id", nehaIdea?.id);
+  check("Phase 4: staff can't remove someone else's idea", delOther === 0);
+  const { error: mgrUp } = await manager.from("ideas").update({ status: "approved" }).eq("id", added?.id);
+  const { count: delOwn } = await ravi.from("ideas").delete({ count: "exact" }).eq("id", added?.id);
+  check("Phase 4: manager approves; then staff can't remove it", !mgrUp && delOwn === 0, mgrUp?.message);
+  await owner.from("ideas").delete().eq("id", added?.id);
+
+  // Reminders
+  const { data: rr } = await ravi.from("reminders").select("message").ilike("message", "SAMPLE%");
+  check("Phase 4: Ravi sees his own reminders only (2)", rr?.length === 2 && rr.every((r) => !r.message.includes("Glow")), JSON.stringify(rr));
+  const nehaId = (await owner.from("profiles").select("id").eq("email", "neha.sample@marktr.test").single()).data.id;
+  const { error: rForOther } = await ravi.from("reminders").insert({ message: "SAMPLE x", remind_at: new Date().toISOString(), for_user: nehaId });
+  check("Phase 4: staff can't set reminders for others", Boolean(rForOther));
+  const { error: rOwner } = await owner.from("reminders").insert({ message: "SAMPLE Check the edit", remind_at: new Date(Date.now() + 3600e3).toISOString(), for_user: nehaId, is_sample: true });
+  const { data: nr } = await neha.from("reminders").select("id").eq("message", "SAMPLE Check the edit");
+  check("Phase 4: owner sets a reminder for Neha and she sees it", !rOwner && nr?.length === 1, rOwner?.message);
+  const { data: priv } = await ravi.from("reminders").select("id").eq("message", "SAMPLE Check the edit");
+  check("Phase 4: Ravi can't see Neha's reminder", (priv?.length ?? 0) === 0);
+}
+
 // ---------- Stranger signs up on their own ----------
 {
   const stranger = createClient(URL, KEY, { auth: { persistSession: false } });

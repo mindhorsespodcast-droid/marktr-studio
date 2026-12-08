@@ -13,6 +13,10 @@ function fields(fd: FormData) {
     shoots_per_month: Math.round(num(fd, "shoots_per_month")),
     deliverables: text(fd, "deliverables"),
     revisions: Math.round(num(fd, "revisions")),
+    reels_per_month: Math.round(num(fd, "reels_per_month")),
+    videos_per_month: Math.round(num(fd, "videos_per_month")),
+    photos_per_month: Math.round(num(fd, "photos_per_month")),
+    posts_per_month: Math.round(num(fd, "posts_per_month")),
   };
 }
 
@@ -20,7 +24,7 @@ export async function savePackageAction(id: string | null, _p: FormState, fd: Fo
   await requireAdmin();
   const f = fields(fd);
   if (!f.name) return { error: "Please give the package a name." };
-  if (f.price < 0 || f.shoots_per_month < 0 || f.revisions < 0) return { error: "Numbers can't be negative." };
+  if ([f.price, f.shoots_per_month, f.revisions, f.reels_per_month, f.videos_per_month, f.photos_per_month, f.posts_per_month].some((n) => n < 0)) return { error: "Numbers can't be negative." };
   const supabase = await createClient();
   const { error } = id
     ? await supabase.from("packages").update({ ...f, is_active: bool(fd, "is_active") }).eq("id", id)

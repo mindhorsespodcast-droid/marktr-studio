@@ -306,3 +306,71 @@ begin
   perform public.finalise_salary(mgr, last_month);
   perform set_config('request.jwt.claims', '', true);
 end $$;
+
+-- ---------- Phase 4 sample: edits per package, tasks, ideas, reminders ----------
+--   Edits included per month:  Starter 4 reels + 10 photos
+--                              Growth  8 reels + 1 video + 20 photos + 4 posts
+--                              Premium 16 reels + 2 videos + 40 photos + 8 posts
+--   Chai Point (carry forward): last month 6 of 8 reels delivered -> 2 reels carried into this month.
+--   FitZone: everything delivered so far, nothing carried. Glow Skin: unused edits expire.
+update public.packages set reels_per_month = 4, photos_per_month = 10 where name = 'SAMPLE Starter';
+update public.packages set reels_per_month = 8, videos_per_month = 1, photos_per_month = 20, posts_per_month = 4 where name = 'SAMPLE Growth';
+update public.packages set reels_per_month = 16, videos_per_month = 2, photos_per_month = 40, posts_per_month = 8 where name = 'SAMPLE Premium';
+
+do $$
+declare
+  owner_id uuid := (select id from public.profiles where email = 'owner.sample@marktr.test');
+  ravi uuid := (select id from public.profiles where email = 'ravi.sample@marktr.test');
+  neha uuid := (select id from public.profiles where email = 'neha.sample@marktr.test');
+  chai uuid := (select id from public.clients where business_name = 'SAMPLE Chai Point Cafe');
+  glow uuid := (select id from public.clients where business_name = 'SAMPLE Glow Skin Clinic');
+  gym  uuid := (select id from public.clients where business_name = 'SAMPLE FitZone Gym');
+  today date := (now() at time zone 'Asia/Kolkata')::date;
+  this_month date := date_trunc('month', (now() at time zone 'Asia/Kolkata')::date)::date;
+  last_month date := (date_trunc('month', (now() at time zone 'Asia/Kolkata')::date) - interval '1 month')::date;
+  festive uuid := (select id from public.shoots where title = 'SAMPLE Festive offer reel');
+begin
+  -- Earlier months, done (these count against those months' edits).
+  -- 2 months ago everything was delivered; last month Chai Point got 6 of its 8 reels.
+  insert into public.tasks (title, client_id, editor_id, deadline, status, task_type, done_on, done_by,
+                            delivered_reels, delivered_videos, delivered_photos, delivered_posts, final_link, created_by, is_sample) values
+    ('SAMPLE Chai Point - edits (2 months ago)', chai, neha, last_month - 15, 'done', 'edit', last_month - 16, owner_id, 8, 1, 20, 4, 'https://drive.google.com/sample-final-0', owner_id, true),
+    ('SAMPLE FitZone - edits (2 months ago)', gym, neha, last_month - 12, 'done', 'edit', last_month - 13, owner_id, 16, 2, 40, 8, 'https://drive.google.com/sample-final-00', owner_id, true),
+    ('SAMPLE Chai Point - last month reels batch 1', chai, neha, last_month + 10, 'done', 'edit', last_month + 9, owner_id, 4, 1, 10, 2, 'https://drive.google.com/sample-final-1', owner_id, true),
+    ('SAMPLE Chai Point - last month reels batch 2', chai, neha, last_month + 20, 'done', 'edit', last_month + 19, owner_id, 2, 0, 10, 2, 'https://drive.google.com/sample-final-2', owner_id, true),
+    ('SAMPLE FitZone - last month transformation reels', gym, neha, last_month + 15, 'done', 'edit', last_month + 14, owner_id, 16, 2, 40, 8, 'https://drive.google.com/sample-final-3', owner_id, true);
+
+  -- This month
+  insert into public.tasks (title, client_id, shoot_id, editor_id, deadline, status, task_type, priority, description,
+                            links, revision_count, done_on, done_by, delivered_reels, delivered_photos, created_by, is_sample) values
+    ('SAMPLE Edit: Festive offer reel', chai, festive, neha, greatest(today - 2, this_month), 'in_review', 'edit', 'high',
+     '2 reels, 30 sec each. Add the offer price as text in the first 3 seconds.', 'https://drive.google.com/sample-footage', 0, null, null, 0, 0, owner_id, true),
+    ('SAMPLE Glow Skin - before/after carousel', glow, null, neha, today - 1, 'in_progress', 'design', 'urgent',
+     'No patient faces. Use the clinic''s blue.', null, 3, null, null, 0, 0, owner_id, true),
+    ('SAMPLE FitZone - trainer intro edits', gym, null, ravi, today + 3, 'todo', 'edit', 'normal',
+     '3 trainer intros, 30 sec each, gym logo at the end.', null, 0, null, null, 0, 0, owner_id, true),
+    ('SAMPLE Chai Point - Instagram posts for the week', chai, null, ravi, today + 1, 'todo', 'post', 'normal',
+     'Schedule 3 posts: menu, offer, team photo.', null, 0, null, null, 0, 0, owner_id, true),
+    ('SAMPLE Chai Point - December reels batch 1', chai, null, neha, greatest(today - 4, this_month), 'done', 'edit', 'normal',
+     null, null, 1, greatest(today - 4, this_month), owner_id, 3, 12, owner_id, true);
+  update public.tasks set final_link = 'https://drive.google.com/sample-final-dec' where title = 'SAMPLE Chai Point - December reels batch 1';
+
+  insert into public.task_comments (task_id, author_id, body)
+  select id, neha, 'SAMPLE Both reels are ready. Used the slow-mo pour as the hook.' from public.tasks where title = 'SAMPLE Edit: Festive offer reel';
+  insert into public.task_comments (task_id, author_id, body)
+  select id, owner_id, 'SAMPLE Changes needed: client wants a lighter blue and bigger text.' from public.tasks where title = 'SAMPLE Glow Skin - before/after carousel';
+
+  -- Ideas
+  insert into public.ideas (title, details, client_id, format, reference_link, status, added_by, is_sample) values
+    ('SAMPLE Chai + rain reel', 'Slow-mo chai pour with rain sounds outside the window. Post on the first rainy day.', chai, 'reel', null, 'new', ravi, true),
+    ('SAMPLE "Day in the life" of a trainer', '6 am to 9 pm in 30 seconds. Hook: "Would you do this every day?"', gym, 'reel', 'https://www.instagram.com/', 'approved', neha, true),
+    ('SAMPLE Skin myths carousel', '5 common skin myths, one per slide, doctor answers.', glow, 'post', null, 'planned', owner_id, true),
+    ('SAMPLE Marktr behind-the-scenes', 'Our own page: how a shoot day looks.', null, 'story', null, 'new', neha, true),
+    ('SAMPLE Barista latte art contest', 'Customers vote in stories.', chai, 'campaign', null, 'dropped', ravi, true);
+
+  -- Reminders
+  insert into public.reminders (created_by, for_user, message, remind_at, repeat, is_sample) values
+    (owner_id, owner_id, 'SAMPLE Call Glow Skin about the overdue bill', now() + interval '2 hours', 'none', true),
+    (owner_id, ravi, 'SAMPLE Charge camera batteries for tomorrow', now() + interval '1 day', 'none', true),
+    (ravi, ravi, 'SAMPLE Back up SD cards to Drive', now() + interval '3 days', 'weekly', true);
+end $$;

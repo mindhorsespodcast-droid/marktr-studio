@@ -13,7 +13,7 @@ before each phase, ask before anything that costs money.
 - Roles enforced with RLS in supabase/migrations: Owner everything; Manager no salaries;
   Staff only own shoots/tasks/salary slips.
 - Phases: (1) login, clients, services, calendar, shoot status [done] (2) dashboard + payments + bills [done] (3) staff, leave, salary [done]
-  (3) staff + salary (4) tasks, ideas, reminders.
+  (4) tasks, edits left, ideas, reminders, 9 am summary [done]
 - After every phase: `npm run test:roles` and `npm run test:screens` against the sample data,
   update README.md and DECISIONS.md.
 - Marktr is NOT GST-registered (switch in Settings). Managers may create bills; only Owner cancels bills, deletes payments, edits settings.

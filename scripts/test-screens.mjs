@@ -396,10 +396,100 @@ let managerSlipUrl = "";
   await ctx.close();
 }
 
+// ---------- Phase 4: tasks, edits left, ideas, reminders (owner, desktop) ----------
+{
+  const { ctx, page, errors } = await session("owner", DESKTOP);
+  page.on("dialog", (d) => d.accept());
+  await page.goto(`${BASE}/tasks`);
+  check("Tasks board: shows the 4 columns", await page.locator("#col-in_review").isVisible() && await page.locator("#col-done").isVisible());
+  check("Tasks board: overdue task is flagged", await page.getByText(/past the deadline/).isVisible());
+  await shot(page, "30-owner-tasks-board");
+
+  await page.getByRole("link", { name: /SAMPLE Edit: Festive offer reel/ }).first().click();
+  await page.waitForURL(/\/tasks\/[0-9a-f-]+$/);
+  check("Task page: shows reels left this month", await page.getByText("7 left this month").isVisible());
+  await shot(page, "31-owner-task-review");
+  await page.fill("#d-reels", "2");
+  await page.getByRole("button", { name: "Approve as Done" }).click();
+  await page.getByRole("button", { name: "Reopen task" }).waitFor();
+  check("Task page: approve as Done with 2 reels", await page.getByRole("button", { name: "Reopen task" }).isVisible());
+  await shot(page, "32-owner-task-done");
+
+  await page.goto(`${BASE}/dashboard`);
+  check("Dashboard: edits left column and tasks card", await page.getByRole("columnheader", { name: "Edits left" }).isVisible() && await page.getByText("Tasks due / late").isVisible());
+  check("Dashboard: Chai Point has 5 reels left", await page.locator("tr", { hasText: "SAMPLE Chai Point Cafe" }).getByText("5 reels").isVisible());
+  check("Dashboard: overdue task alert", await page.getByText(/before\/after carousel.*was due/).isVisible());
+  await shot(page, "33-owner-dashboard-phase4");
+
+  await page.getByRole("link", { name: "SAMPLE Chai Point Cafe" }).first().click();
+  await page.waitForURL(/\/clients\/[0-9a-f-]+$/);
+  check("Client page: edits this month section", await page.getByRole("heading", { name: "Edits this month" }).isVisible());
+  await page.getByRole("heading", { name: "Edits this month" }).scrollIntoViewIfNeeded();
+  await shot(page, "34-owner-client-edits");
+
+  await page.goto(`${BASE}/packages`);
+  check("Packages: shows edits per month", await page.getByText("8 reels · 1 video · 20 photos · 4 posts / month").isVisible());
+
+  await page.goto(`${BASE}/ideas`);
+  check("Ideas: approved idea listed first", (await page.locator("main li p.font-bold").first().textContent()).includes("Day in the life"));
+  await page.fill("#title", "TEST Diwali lights reel");
+  await page.getByRole("button", { name: "Add idea" }).click();
+  await page.getByText("Idea added. Thanks!").waitFor();
+  check("Ideas: owner adds an idea", await page.getByText("TEST Diwali lights reel").isVisible());
+  await shot(page, "35-owner-ideas");
+
+  await page.goto(`${BASE}/reminders`);
+  await page.fill("#message", "TEST Renew FitZone package");
+  await page.fill("#date", "2027-01-05");
+  await page.getByRole("button", { name: "Set reminder" }).click();
+  await page.getByText(/Reminder set/).waitFor();
+  check("Reminders: owner sets a reminder", await page.getByText("TEST Renew FitZone package").isVisible());
+  await shot(page, "36-owner-reminders");
+  check("Owner: no browser errors (Phase 4)", errors.length === 0, errors.join(" | "));
+  await ctx.close();
+}
+
+// ---------- Phase 4: staff (phone) ----------
+{
+  const { ctx, page, errors } = await session("ravi", PHONE);
+  page.on("dialog", (d) => d.accept());
+  await page.goto(`${BASE}/my-tasks`);
+  check("My tasks: Ravi sees his tasks", await page.getByText("SAMPLE Chai Point - Instagram posts for the week").isVisible());
+  check("My tasks: no one else's tasks", !(await page.getByText("SAMPLE Edit: Festive offer reel").isVisible()));
+  await shot(page, "37-staff-my-tasks-phone");
+  await page.getByRole("link", { name: /Instagram posts for the week/ }).click();
+  await page.waitForURL(/\/tasks\/[0-9a-f-]+$/);
+  await page.getByRole("button", { name: "Start working" }).click();
+  await page.getByRole("button", { name: "Send for review" }).waitFor();
+  check("Task page (staff): no Approve as Done", !(await page.getByRole("button", { name: "Approve as Done" }).isVisible()));
+  await page.getByRole("button", { name: "Send for review" }).click();
+  await page.getByRole("button", { name: "Back to In progress" }).waitFor();
+  check("Task page (staff): sent for review", true);
+  await shot(page, "38-staff-task-phone");
+
+  await page.goto(`${BASE}/ideas`);
+  check("Ideas (staff): no Turn into task", (await page.getByRole("link", { name: "Turn into task" }).count()) === 0);
+  await page.fill("#title", "TEST Chai rain reel 2");
+  await page.getByRole("button", { name: "Add idea" }).click();
+  await page.getByText("Idea added. Thanks!").waitFor();
+  check("Ideas (staff): Ravi adds an idea", await page.getByText("TEST Chai rain reel 2").isVisible());
+  await shot(page, "39-staff-ideas-phone");
+
+  await page.goto(`${BASE}/reminders`);
+  check("Reminders (staff): can't pick another person", (await page.locator("#for_user").count()) === 0);
+  check("Reminders (staff): sees reminder from owner", await page.getByText("SAMPLE Charge camera batteries for tomorrow").isVisible());
+  await shot(page, "40-staff-reminders-phone");
+
+  await page.goto(`${BASE}/tasks`);
+  check("Staff: tasks board blocked", !page.url().endsWith("/tasks"));
+  check("Staff: no browser errors (Phase 4)", errors.length === 0, errors.join(" | "));
+  await ctx.close();
+}
+
 // ---------- Phone width check: nothing wider than the screen ----------
 {
   const { ctx, page } = await session("owner", PHONE);
-  for (const path of ["/dashboard", "/calendar", "/clients", "/shoots/new", "/packages", "/equipment", "/team", "/shoots", "/invoices", "/invoices/new", "/settings", "/salaries", "/approvals", "/leave", "/my-pay"]) {
+  for (const path of ["/dashboard", "/calendar", "/clients", "/shoots/new", "/packages", "/equipment", "/team", "/shoots", "/invoices", "/invoices/new", "/settings", "/salaries", "/approvals", "/leave", "/my-pay", "/tasks", "/tasks/new", "/my-tasks", "/ideas", "/reminders"]) {
     await page.goto(`${BASE}${path}`);
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     check(`375px: ${path} has no sideways scrolling`, overflow <= 1, `${overflow}px too wide`);
