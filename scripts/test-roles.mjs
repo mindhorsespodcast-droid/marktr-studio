@@ -514,6 +514,27 @@ let raviToday;
   check("Phase 4: Ravi can't see Neha's reminder", (priv?.length ?? 0) === 0);
 }
 
+// ---------- Shoot follows its editing tasks ----------
+{
+  const { data: mineToday } = await ravi.from("my_shoots").select("id").eq("status", "pending").eq("shoot_date", today).limit(1);
+  const sid = mineToday?.[0]?.id;
+  const { error: ms } = await ravi.rpc("mark_as_shot", {
+    p_shoot_id: sid, p_footage_link: "https://drive.google.com/drive/folders/test-2",
+    p_actual_start: "10:00", p_actual_end: "12:00", p_what_was_shot: "SAMPLE reels",
+  });
+  const shootStatus = async () => (await owner.from("shoots").select("status").eq("id", sid).single()).data?.status;
+  const openTasks = async () => (await owner.from("tasks").select("id").eq("shoot_id", sid).neq("status", "done").order("created_at")).data ?? [];
+  const tasks = await openTasks();
+  check("Auto: marking Shot creates an editing task (edit pending)", !ms && tasks.length >= 1 && await shootStatus() === "shot", ms?.message);
+  const { error: st } = await owner.rpc("move_task", { p_task: tasks[0].id, p_status: "in_progress" });
+  check("Auto: starting the edit moves the shoot to Editing", !st && await shootStatus() === "editing", st?.message);
+  const { data: extra } = await owner.from("tasks").insert({ title: "SAMPLE extra edit", shoot_id: sid, client_id: (await owner.from("shoots").select("client_id").eq("id", sid).single()).data.client_id, is_sample: true }).select("id").single();
+  for (const t of tasks) await owner.rpc("complete_task", { p_task: t.id, p_reels: 1 });
+  check("Auto: shoot stays in Editing while another task is still open", await shootStatus() === "editing");
+  const { error: last } = await owner.rpc("complete_task", { p_task: extra.id, p_reels: 1 });
+  check("Auto: all edits Done -> shoot Delivered (off Edits pending)", !last && await shootStatus() === "delivered", last?.message);
+}
+
 // ---------- Stranger signs up on their own ----------
 {
   const stranger = createClient(URL, KEY, { auth: { persistSession: false } });

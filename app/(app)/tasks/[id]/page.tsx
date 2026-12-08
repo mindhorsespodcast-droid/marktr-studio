@@ -197,10 +197,11 @@ export default async function TaskPage({ params }: PageProps<"/tasks/[id]">) {
               <div className="space-y-4">
                 {shoot && shoot.status !== "delivered" && shoot.status !== "cancelled" && shoot.status !== "pending" && (
                   <ActionForm action={deliverShootAction.bind(null, shoot.id)} confirm="Mark the shoot as Delivered to the client?">
-                    <p className="mb-3 text-sm text-muted">The shoot is still at <b className="text-white">{STATUS_LABEL[shoot.status as ShootStatus]}</b>.</p>
+                    <p className="mb-3 text-sm text-muted">The shoot is still at <b className="text-white">{STATUS_LABEL[shoot.status as ShootStatus]}</b> because it has other tasks open. It moves to Delivered by itself when they&apos;re all Done, or you can deliver it now.</p>
                     <button className={btnPrimary}>Mark shoot as Delivered</button>
                   </ActionForm>
                 )}
+                {shoot?.status === "delivered" && <p className="text-sm text-muted">The shoot is <b className="text-white">Delivered</b>.</p>}
                 <ActionForm action={moveTaskAction.bind(null, id)} confirm="Reopen this task? What was delivered will no longer count against the client's edits.">
                   <button name="status" value="in_progress" className={btnSecondary}>Reopen task</button>
                 </ActionForm>
