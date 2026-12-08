@@ -28,13 +28,14 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
   const mb = monthBounds(m);
 
   const supabase = await createClient();
-  const [{ data: rows }, { data: monthShoots }, { data: overdueShoots }, { data: bills }, { data: editRows }, { data: openTasks }] = await Promise.all([
+  const [{ data: rows }, { data: monthShoots }, { data: overdueShoots }, { data: bills }, { data: editRows }, { data: openTasks }, { count: editPending }] = await Promise.all([
     supabase.rpc("client_month_summary", { p_month: mb.from }),
     supabase.from("shoots").select("id, status").gte("shoot_date", mb.from).lte("shoot_date", mb.to).neq("status", "cancelled"),
     supabase.from("shoots").select("id, shoot_date, title, clients(business_name)").eq("status", "pending").lt("shoot_date", today).order("shoot_date"),
     supabase.from("invoice_summary").select("id, invoice_no, client_name, balance, due_date, payment_state").in("payment_state", ["unpaid", "part_paid", "overdue"]),
     supabase.rpc("client_edit_summary", { p_month: mb.from }),
     supabase.from("tasks").select("id, title, status, deadline, clients(business_name)").neq("status", "done").not("deadline", "is", null).lte("deadline", addDays(today, 1)).order("deadline"),
+    supabase.from("shoots").select("id", { count: "exact", head: true }).in("status", ["shot", "editing"]),
   ]);
   const edits = editsByClient(editRows as EditRow[] | null);
   const lateTasks = (openTasks ?? []).filter((t) => taskOverdue(t, today));
@@ -108,13 +109,14 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
           <Link href={`/dashboard?m=${mb.next}`} className={btnSecondary} aria-label="Next month">→</Link>
         </>} />
 
-      <div className="mb-8 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 xl:grid-cols-6">
+      <div className="mb-8 grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
         {stat("Shoots this month", total, undefined, `/calendar?m=${m}`)}
         {stat("Completed", completed, completed ? "text-shot" : "")}
-        {stat("Remaining", remaining, remaining ? "text-pending" : "")}
+        {stat("Shoots pending", remaining, remaining ? "text-pending" : "")}
+        {stat("Edits pending", editPending ?? 0, editPending ? "text-pending" : "", "/shoots?view=edit")}
         {stat("Overdue", overdueShoots?.length ?? 0, overdueShoots?.length ? "text-overdue" : "", "/shoots?view=overdue")}
         {stat("Tasks due / late", <>{dueTasks.length}<span className="text-muted"> / </span><span className={lateTasks.length ? "text-overdue" : ""}>{lateTasks.length}</span></>, undefined, "/tasks")}
-        {stat("Payments pending", rupees(pendingMoney), overdueBills.length ? "text-overdue" : pendingMoney ? "text-pending" : "", "/invoices?show=due")}
+        <div className="col-span-2">{stat("Payments pending", rupees(pendingMoney), overdueBills.length ? "text-overdue" : pendingMoney ? "text-pending" : "", "/invoices?show=due")}</div>
       </div>
 
       <div className="grid gap-6 xl:grid-cols-3">

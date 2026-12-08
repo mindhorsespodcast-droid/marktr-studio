@@ -9,7 +9,7 @@ import { btnPrimary, card, td, th } from "@/components/ui";
 
 export const metadata = { title: "All shoots" };
 
-const VIEWS = { upcoming: "Upcoming", overdue: "Overdue", past: "Past", all: "All" } as const;
+const VIEWS = { upcoming: "Upcoming", overdue: "Overdue", edit: "Edit pending", past: "Past", all: "All" } as const;
 
 export default async function ShootsPage({ searchParams }: PageProps<"/shoots">) {
   await requireAdmin();
@@ -22,6 +22,7 @@ export default async function ShootsPage({ searchParams }: PageProps<"/shoots">)
   let q = supabase.from("shoots").select("id, shoot_date, start_time, end_time, title, status, payment_status, clients(business_name), shoot_staff(profiles(full_name))");
   if (view === "upcoming") q = q.gte("shoot_date", today).order("shoot_date").order("start_time");
   if (view === "overdue") q = q.lt("shoot_date", today).eq("status", "pending").order("shoot_date");
+  if (view === "edit") q = q.in("status", ["shot", "editing"]).order("shoot_date");
   if (view === "past") q = q.lt("shoot_date", today).order("shoot_date", { ascending: false });
   if (view === "all") q = q.order("shoot_date", { ascending: false });
   if (status) q = q.eq("status", status as ShootStatus);

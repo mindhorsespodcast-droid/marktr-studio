@@ -419,7 +419,13 @@ let managerSlipUrl = "";
   check("Dashboard: edits left column and tasks card", await page.getByRole("columnheader", { name: "Edits left" }).isVisible() && await page.getByText("Tasks due / late").isVisible());
   check("Dashboard: Chai Point has 5 reels left", await page.locator("tr", { hasText: "SAMPLE Chai Point Cafe" }).getByText("5 reels").isVisible());
   check("Dashboard: overdue task alert", await page.getByText(/before\/after carousel.*was due/).isVisible());
+  check("Dashboard: Edits pending card", await page.getByText("Edits pending").isVisible());
   await shot(page, "33-owner-dashboard-phase4");
+  await page.getByRole("link", { name: /Edits pending/ }).click();
+  await page.waitForURL(/view=edit/);
+  check("Edits pending opens the Edit pending list", (await page.locator("a[aria-current=page]", { hasText: "Edit pending" }).count()) === 1);
+  await shot(page, "33b-owner-edit-pending");
+  await page.goto(`${BASE}/dashboard`);
 
   await page.getByRole("link", { name: "SAMPLE Chai Point Cafe" }).first().click();
   await page.waitForURL(/\/clients\/[0-9a-f-]+$/);
